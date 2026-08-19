@@ -1,0 +1,83 @@
+<?php
+
+use DivingOS\Core\Http\CurrentRequest;
+
+$user = CurrentRequest::user();
+?>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><?= isset($title) ? e($title) . ' — divingOS' : 'divingOS' ?></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="<?= e(asset('css/base.css')) ?>">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="<?= e(app_url()) ?>"><span>diving</span>OS</a>
+      <ul class="nav-links">
+        <?php if ($user): ?>
+          <?php
+          // label => [nav_url_segment => label, ...]
+          $navGroups = [
+              'Dive' => ['dives' => 'Dive Log', 'dive-sites' => 'Dive Sites', 'maps' => 'Map'],
+              'Plan' => ['trips' => 'Trips'],
+              'Explore' => ['species' => 'Species', 'bucket-list' => 'Bucket List'],
+              'Gear' => ['equipment' => 'Equipment', 'maintenance' => 'Maintenance'],
+              'Journal' => ['journal' => 'Journal', 'media' => 'Media'],
+              'Progress' => ['certifications' => 'Certifications', 'goals' => 'Goals', 'statistics' => 'Statistics'],
+          ];
+          ?>
+          <?php foreach ($navGroups as $groupLabel => $links): ?>
+            <li class="nav-group">
+              <button type="button" class="nav-group-trigger" aria-haspopup="true" aria-expanded="false">
+                <?= e($groupLabel) ?> <span class="arrow">&#9660;</span>
+              </button>
+              <div class="nav-dropdown" role="menu">
+                <?php foreach ($links as $path => $label): ?>
+                  <a href="<?= e(app_url($path)) ?>" role="menuitem"><?= e($label) ?></a>
+                <?php endforeach; ?>
+              </div>
+            </li>
+          <?php endforeach; ?>
+          <li class="nav-group align-right">
+            <button type="button" class="nav-group-trigger" aria-haspopup="true" aria-expanded="false">
+              Account <span class="arrow">&#9660;</span>
+            </button>
+            <div class="nav-dropdown" role="menu">
+              <a href="<?= e(app_url('dashboard')) ?>" role="menuitem">Dashboard</a>
+              <a href="<?= e(app_url('profile')) ?>" role="menuitem">Profile</a>
+              <a href="<?= e(app_url('profile')) ?>" role="menuitem">Settings</a>
+              <?php if (!empty($user['is_platform_admin'])): ?>
+                <a href="<?= e(app_url('admin')) ?>" role="menuitem">Admin</a>
+              <?php endif; ?>
+              <div class="dropdown-divider"></div>
+              <form method="post" action="<?= e(app_url('logout')) ?>">
+                <?= csrf_field() ?>
+                <button type="submit" class="dropdown-link logout" role="menuitem">Logout</button>
+              </form>
+            </div>
+          </li>
+        <?php else: ?>
+          <li><a href="<?= e(app_url('login')) ?>">Log in</a></li>
+          <li><a href="<?= e(app_url('register')) ?>" class="btn btn-sm btn-primary">Sign up</a></li>
+        <?php endif; ?>
+      </ul>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top: var(--space-4); padding-bottom: var(--space-4);">
+    <?= $content ?>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">divingOS — Stage 9: Certifications, Goals &amp; Bucket List</div>
+  </footer>
+
+  <script src="<?= e(asset('js/app.js')) ?>"></script>
+</body>
+</html>

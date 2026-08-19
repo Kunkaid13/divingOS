@@ -1,0 +1,8 @@
+/vendor/
+/composer.phar
+.env
+/storage/media/*
+!/storage/media/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+.phpunit.result.cache
