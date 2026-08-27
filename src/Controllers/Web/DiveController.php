@@ -9,6 +9,7 @@ use DivingOS\Core\Http\Request;
 use DivingOS\Core\Http\Response;
 use DivingOS\Core\Support\Units;
 use DivingOS\Modules\DiveLog\DiveService;
+use DivingOS\Modules\DiveLog\DiveSignatureService;
 use DivingOS\Modules\DiveSites\DiveSiteService;
 use DivingOS\Modules\Equipment\EquipmentService;
 use DivingOS\Modules\Journal\JournalService;
@@ -90,6 +91,8 @@ final class DiveController
         }
 
         $trip = $dive['trip_id'] ? TripService::find((int) $dive['trip_id'], (int) $request->accountId) : null;
+        // Ocean/Landlocked lives on the site (a location property, not a per-dive one) — fetched here for display, never duplicated onto the dive itself.
+        $site = $dive['dive_site_id'] ? DiveSiteService::find((int) $dive['dive_site_id'], (int) $request->accountId) : null;
 
         return Response::view('dives/show', [
             'title' => 'Dive #' . ($dive['dive_number'] ?? $dive['id']),
@@ -99,6 +102,8 @@ final class DiveController
             'speciesSeen' => SpeciesEncounterService::speciesForDive((int) $dive['id'], (int) $request->accountId),
             'journalEntries' => JournalService::entriesForDive((int) $dive['id'], (int) $request->accountId),
             'trip' => $trip,
+            'waterBodyType' => $site['water_body_type'] ?? null,
+            'signatures' => DiveSignatureService::listForDive((int) $dive['id'], (int) $request->accountId),
         ]);
     }
 
@@ -154,7 +159,7 @@ final class DiveController
         }
 
         EquipmentService::syncDiveEquipment($id, $equipmentIds, $accountId);
-        SpeciesService::syncDiveSpecies($id, $speciesIds, $accountId, $dive['dive_date']);
+        SpeciesEncounterService::syncDiveSpecies($id, $speciesIds, $accountId, $dive['dive_date']);
 
         return Response::redirect(app_url('dives/' . $id));
     }
@@ -168,6 +173,39 @@ final class DiveController
         }
 
         return Response::redirect(app_url('dives'));
+    }
+
+    public function saveSignature(Request $request): Response
+    {
+        $id = (int) $request->params['id'];
+
+        if (Csrf::verify($request->input('_csrf'))) {
+            try {
+                DiveSignatureService::save(
+                    $id,
+                    (int) $request->accountId,
+                    (int) $request->user['id'],
+                    (string) $request->input('role'),
+                    (string) $request->input('signer_name', ''),
+                    (string) $request->input('signature_data', '')
+                );
+            } catch (\InvalidArgumentException $e) {
+                return Response::redirect(app_url('dives/' . $id) . '?signature_error=' . urlencode($e->getMessage()));
+            }
+        }
+
+        return Response::redirect(app_url('dives/' . $id));
+    }
+
+    public function deleteSignature(Request $request): Response
+    {
+        $id = (int) $request->params['id'];
+
+        if (Csrf::verify($request->input('_csrf'))) {
+            DiveSignatureService::delete($id, (int) $request->accountId, (int) $request->user['id'], (string) $request->params['role']);
+        }
+
+        return Response::redirect(app_url('dives/' . $id));
     }
 
     /**

@@ -31,36 +31,43 @@ $reading = static fn ($value, string $suffix = '') => $value === null || $value 
 
   <div class="card">
     <h2 class="mt-0">Basic information</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <tr><th>Date</th><td><?= $fmt($dive['dive_date']) ?></td><th>Time</th><td><?= $fmt($dive['start_time']) ?> &ndash; <?= $fmt($dive['end_time']) ?></td></tr>
       <tr><th>Duration</th><td><?= $reading($dive['duration_minutes'], ' min') ?></td><th>Access</th><td><?= $fmt(ucfirst($dive['access_type'] ?? '')) ?></td></tr>
       <tr><th>Entry method</th><td><?= $fmt($dive['entry_method']) ?></td><th>Dive type</th><td><?= $fmt($dive['dive_type']) ?></td></tr>
-      <tr><th>Buddy</th><td colspan="3"><?= $fmt($dive['buddy']) ?></td></tr>
+      <tr><th>Buddy</th><td><?= $fmt($dive['buddy']) ?></td><th>Dive master</th><td><?= $fmt($dive['dive_master']) ?></td></tr>
+      <tr><th>Water body</th><td colspan="3"><?= $fmt($waterBodyType) ?></td></tr>
       <?php if ($dive['moon']): ?>
         <tr><th>Moon phase</th><td colspan="3"><?= e($dive['moon']['phase']) ?> (<?= (int) $dive['moon']['illumination_percent'] ?>% illuminated)</td></tr>
       <?php endif; ?>
     </table>
+      </div>
   </div>
 
   <div class="card">
     <h2 class="mt-0">Conditions</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <tr><th>Max depth</th><td><?= $reading($dive['max_depth_display'], ' ' . $dive['depth_label']) ?></td><th>Avg depth</th><td><?= $reading($dive['avg_depth_display'], ' ' . $dive['depth_label']) ?></td></tr>
       <tr><th>Water temp</th><td><?= $reading($dive['water_temp_display'], ' ' . $dive['temp_label']) ?></td><th>Air temp</th><td><?= $reading($dive['air_temp_display'], ' ' . $dive['temp_label']) ?></td></tr>
       <tr><th>Visibility</th><td><?= $reading($dive['visibility_display'], ' ' . $dive['depth_label']) ?></td><th>Current</th><td><?= $fmt($dive['current']) ?></td></tr>
       <tr><th>Swell</th><td><?= $fmt($dive['swell']) ?></td><th>Tide</th><td><?= $fmt($dive['tide']) ?></td></tr>
       <tr><th>Surface</th><td><?= $fmt($dive['surface_conditions']) ?></td><th>Weather</th><td><?= $fmt($dive['weather']) ?></td></tr>
     </table>
+      </div>
   </div>
 
   <div class="card">
     <h2 class="mt-0">Gas &amp; cylinder</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <tr><th>Gas</th><td><?= $fmt($dive['gas_type']) ?></td><th>Nitrox %</th><td><?= $reading($dive['nitrox_percentage'], '%') ?></td></tr>
       <tr><th>Cylinder</th><td><?= $dive['cylinder_size'] !== null ? $reading($dive['cylinder_size'], ' ' . ($dive['cylinder_unit'] === 'cuft' ? 'cu ft' : 'L')) : '—' ?></td><th>PPO2</th><td><?= $reading($dive['ppo2']) ?></td></tr>
       <tr><th>Start pressure</th><td><?= $reading($dive['start_pressure_display'], ' ' . $dive['pressure_label']) ?></td><th>End pressure</th><td><?= $reading($dive['end_pressure_display'], ' ' . $dive['pressure_label']) ?></td></tr>
       <tr><th>SAC/RMV</th><td colspan="3"><?= $dive['sac_lpm'] !== null ? '<span class="readout" style="font-size:1.05em;">' . e((string) $dive['sac_lpm']) . ' L/min</span>' : '<span class="muted">Not enough data to calculate</span>' ?></td></tr>
     </table>
+      </div>
   </div>
 
   <?php if (!empty($dive['notes'])): ?>
@@ -114,6 +121,49 @@ $reading = static fn ($value, string $suffix = '') => $value === null || $value 
     <?= View::render('media/_upload_form', ['redirectTo' => $redirectTo, 'entityType' => 'dive', 'entityId' => $dive['id']], null) ?>
     <?= View::render('media/_grid', ['items' => $media, 'redirectTo' => $redirectTo], null) ?>
   </div>
+
+  <div class="card">
+    <h2 class="mt-0">Sign-off</h2>
+    <?php if (!empty($_GET['signature_error'])): ?>
+      <div class="alert alert-error"><?= e($_GET['signature_error']) ?></div>
+    <?php endif; ?>
+    <div class="row">
+      <?php foreach (['buddy' => 'Buddy', 'dive_master' => 'Dive Master'] as $role => $roleLabel): ?>
+        <div class="card" style="flex:1;min-width:280px;background:var(--color-surface-alt);">
+          <h3 class="mt-0"><?= e($roleLabel) ?> sign-off</h3>
+          <?php if (isset($signatures[$role])): ?>
+            <?php $sig = $signatures[$role]; ?>
+            <p style="margin-bottom:var(--space-2);"><strong><?= e($sig['signer_name']) ?></strong><br><span class="muted readout" style="font-size:0.85em;">Signed <?= e($sig['signed_at']) ?></span></p>
+            <?php if ($sig['image_media_id']): ?>
+              <img src="<?= e(app_url('media/' . $sig['image_media_id'] . '/file')) ?>" alt="<?= e($roleLabel) ?> signature" style="max-width:240px;width:100%;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:#fff;display:block;">
+            <?php endif; ?>
+            <form method="post" action="<?= e(app_url('dives/' . $dive['id'] . '/signature/' . $role . '/delete')) ?>" onsubmit="return confirm('Remove this signature? They can sign again afterwards.');" style="margin-top:var(--space-2);">
+              <?= csrf_field() ?>
+              <button type="submit" class="btn btn-sm btn-secondary">Remove &amp; re-sign</button>
+            </form>
+          <?php else: ?>
+            <form method="post" action="<?= e(app_url('dives/' . $dive['id'] . '/signature')) ?>" class="signature-pad">
+              <?= csrf_field() ?>
+              <input type="hidden" name="role" value="<?= e($role) ?>">
+              <input type="hidden" class="signature-data" name="signature_data">
+              <div class="row" style="gap:var(--space-3);margin-bottom:var(--space-2);">
+                <label style="font-weight:400;display:flex;align-items:center;gap:4px;"><input type="radio" name="<?= e($role) ?>_mode" value="draw" data-signature-mode checked> Draw</label>
+                <label style="font-weight:400;display:flex;align-items:center;gap:4px;"><input type="radio" name="<?= e($role) ?>_mode" value="type" data-signature-mode> Type</label>
+              </div>
+              <canvas class="signature-canvas" width="280" height="120" style="border:1px solid var(--color-border);border-radius:var(--radius-sm);background:#fff;touch-action:none;width:100%;max-width:280px;height:120px;display:block;"></canvas>
+              <div class="form-group" style="margin-top:var(--space-2);">
+                <label for="<?= e($role) ?>_signer_name">Name</label>
+                <input type="text" id="<?= e($role) ?>_signer_name" class="signer-name" name="signer_name" required>
+              </div>
+              <button type="button" class="btn btn-sm btn-secondary signature-clear">Clear</button>
+              <button type="submit" class="btn btn-sm btn-primary">Save signature</button>
+            </form>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+  <script src="<?= e(asset('js/signature-pad.js')) ?>"></script>
 
   <a href="<?= e(app_url('dives')) ?>" class="btn btn-secondary">&larr; Back to Dive Log</a>
 </div>

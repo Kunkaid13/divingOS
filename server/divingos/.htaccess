@@ -1,0 +1,9 @@
+# This folder is uploaded as a SIBLING of public_html/ (see DEPLOY.md),
+# not inside it — Apache's document root is public_html/, so it never
+# serves anything from outside that tree no matter what's requested.
+# That physical separation is the real protection here (stronger than a
+# .htaccess block rule, which only helps if this folder is ever
+# accidentally placed under a served directory). This file just adds a
+# no-op safety net for that accidental case.
+
+Options -Indexes

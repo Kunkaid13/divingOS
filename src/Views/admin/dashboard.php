@@ -22,7 +22,8 @@
 
   <section id="modules" class="card">
     <h2 class="mt-0">Modules</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <thead><tr><th>Module</th><th>Key</th><th>Version</th><th>Status</th><th></th></tr></thead>
       <tbody>
         <?php foreach ($modules as $module): ?>
@@ -45,11 +46,13 @@
         <?php endforeach; ?>
       </tbody>
     </table>
+      </div>
   </section>
 
   <section id="flags" class="card">
     <h2 class="mt-0">Feature flags</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <thead><tr><th>Key</th><th>Description</th><th>Global</th><th>Rollout %</th><th></th></tr></thead>
       <tbody>
         <?php foreach ($flags as $flag): ?>
@@ -68,11 +71,13 @@
         <?php endforeach; ?>
       </tbody>
     </table>
+      </div>
   </section>
 
   <section id="audit" class="card">
     <h2 class="mt-0">Recent audit log</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <thead><tr><th>When</th><th>Action</th><th>User</th><th>Details</th></tr></thead>
       <tbody>
         <?php foreach ($auditLog as $entry): ?>
@@ -88,6 +93,7 @@
         <?php endif; ?>
       </tbody>
     </table>
+      </div>
   </section>
 
 </div>

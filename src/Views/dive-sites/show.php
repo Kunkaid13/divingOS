@@ -39,11 +39,14 @@ $hasCoords = $site['latitude'] !== null && $site['longitude'] !== null;
 
   <div class="card">
     <h2 class="mt-0">Site details</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <tr><th>Type</th><td><?= $fmt($site['site_type']) ?></td><th>Typical depth</th><td><?= $reading($site['typical_depth_display'], ' ' . $site['depth_label']) ?></td></tr>
-      <tr><th>Country</th><td><?= $fmt($site['country']) ?></td><th>Region</th><td><?= $fmt($site['region']) ?></td></tr>
+      <tr><th>Water body</th><td><?= $fmt($site['water_body_type']) ?></td><th>Country</th><td><?= $fmt($site['country']) ?></td></tr>
+      <tr><th>Region</th><td colspan="3"><?= $fmt($site['region']) ?></td></tr>
       <tr><th>Coordinates</th><td colspan="3"><?= $hasCoords ? e($site['latitude']) . ', ' . e($site['longitude']) : '—' ?></td></tr>
     </table>
+      </div>
     <?php if (!empty($site['description'])): ?>
       <p style="white-space:pre-wrap;"><?= e($site['description']) ?></p>
     <?php endif; ?>
@@ -72,6 +75,7 @@ $hasCoords = $site['latitude'] !== null && $site['longitude'] !== null;
     <?php if (empty($dives)): ?>
       <p class="muted">No dives logged here yet.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>#</th><th>Date</th><th>Max depth</th><th>Duration</th></tr></thead>
         <tbody>
@@ -85,6 +89,7 @@ $hasCoords = $site['latitude'] !== null && $site['longitude'] !== null;
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 

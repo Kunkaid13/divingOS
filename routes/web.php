@@ -8,6 +8,7 @@ use DivingOS\Controllers\Web\AuthController;
 use DivingOS\Controllers\Web\BucketListController;
 use DivingOS\Controllers\Web\CertificationController;
 use DivingOS\Controllers\Web\DiveController;
+use DivingOS\Controllers\Web\DiveImportController;
 use DivingOS\Controllers\Web\DiveSiteController;
 use DivingOS\Controllers\Web\EquipmentController;
 use DivingOS\Controllers\Web\GoalController;
@@ -19,6 +20,7 @@ use DivingOS\Controllers\Web\MediaController;
 use DivingOS\Controllers\Web\ProfileController;
 use DivingOS\Controllers\Web\SpeciesController;
 use DivingOS\Controllers\Web\StatisticsController;
+use DivingOS\Controllers\Web\TripAlbumController;
 use DivingOS\Controllers\Web\TripController;
 use DivingOS\Core\Http\Middleware\RequireAuth;
 use DivingOS\Core\Http\Middleware\RequireModule;
@@ -47,10 +49,21 @@ return function (Router $router): void {
     $router->get('/dives', [DiveController::class, 'index'], $diveModule);
     $router->get('/dives/create', [DiveController::class, 'create'], $diveModule);
     $router->post('/dives', [DiveController::class, 'store'], $diveModule);
+    // Static /dives/import* routes must be registered before the /dives/{id}
+    // variable route below — fast-route rejects a static route declared
+    // after a variable route already occupies that position, rather than
+    // silently preferring it.
+    $router->get('/dives/import', [DiveImportController::class, 'show'], $diveModule);
+    $router->post('/dives/import', [DiveImportController::class, 'upload'], $diveModule);
+    $router->get('/dives/import/{id}', [DiveImportController::class, 'preview'], $diveModule);
+    $router->post('/dives/import/{id}/commit', [DiveImportController::class, 'commit'], $diveModule);
+    $router->post('/dives/import/{id}/cancel', [DiveImportController::class, 'cancel'], $diveModule);
     $router->get('/dives/{id}', [DiveController::class, 'show'], $diveModule);
     $router->get('/dives/{id}/edit', [DiveController::class, 'edit'], $diveModule);
     $router->post('/dives/{id}', [DiveController::class, 'update'], $diveModule);
     $router->post('/dives/{id}/delete', [DiveController::class, 'destroy'], $diveModule);
+    $router->post('/dives/{id}/signature', [DiveController::class, 'saveSignature'], $diveModule);
+    $router->post('/dives/{id}/signature/{role}/delete', [DiveController::class, 'deleteSignature'], $diveModule);
 
     $siteModule = [[RequireModule::class, 'dive.sites']];
     $router->get('/dive-sites', [DiveSiteController::class, 'index'], $siteModule);
@@ -88,6 +101,7 @@ return function (Router $router): void {
     $router->get('/trips/create', [TripController::class, 'create'], $tripModule);
     $router->post('/trips', [TripController::class, 'store'], $tripModule);
     $router->get('/trips/{id}', [TripController::class, 'show'], $tripModule);
+    $router->get('/trips/{id}/album', [TripAlbumController::class, 'show'], $tripModule);
     $router->get('/trips/{id}/edit', [TripController::class, 'edit'], $tripModule);
     $router->post('/trips/{id}', [TripController::class, 'update'], $tripModule);
     $router->post('/trips/{id}/delete', [TripController::class, 'destroy'], $tripModule);
@@ -96,6 +110,24 @@ return function (Router $router): void {
     $router->post('/trips/{id}/packing', [TripController::class, 'addPackingItem'], $tripModule);
     $router->post('/trips/{id}/packing/{itemId}/toggle', [TripController::class, 'togglePackingItem'], $tripModule);
     $router->post('/trips/{id}/packing/{itemId}/delete', [TripController::class, 'deletePackingItem'], $tripModule);
+    $router->post('/trips/{id}/planning', [TripController::class, 'addPlanningItem'], $tripModule);
+    $router->post('/trips/{id}/planning/{itemId}/toggle', [TripController::class, 'togglePlanningItem'], $tripModule);
+    $router->post('/trips/{id}/planning/{itemId}/delete', [TripController::class, 'deletePlanningItem'], $tripModule);
+    $router->post('/trips/{id}/destinations', [TripController::class, 'addDestinationOption'], $tripModule);
+    $router->post('/trips/{id}/destinations/{optionId}/select', [TripController::class, 'selectDestinationOption'], $tripModule);
+    $router->post('/trips/{id}/destinations/{optionId}/delete', [TripController::class, 'deleteDestinationOption'], $tripModule);
+    $router->post('/trips/{id}/sites', [TripController::class, 'addCandidateSite'], $tripModule);
+    $router->post('/trips/{id}/sites/{siteId}/select', [TripController::class, 'selectCandidateSite'], $tripModule);
+    $router->post('/trips/{id}/sites/{siteId}/delete', [TripController::class, 'deleteCandidateSite'], $tripModule);
+    $router->post('/trips/{id}/accommodation', [TripController::class, 'addAccommodationOption'], $tripModule);
+    $router->post('/trips/{id}/accommodation/{optionId}/select', [TripController::class, 'selectAccommodationOption'], $tripModule);
+    $router->post('/trips/{id}/accommodation/{optionId}/delete', [TripController::class, 'deleteAccommodationOption'], $tripModule);
+    $router->post('/trips/{id}/gear', [TripController::class, 'addGearItem'], $tripModule);
+    $router->post('/trips/{id}/gear/{itemId}/status', [TripController::class, 'setGearItemStatus'], $tripModule);
+    $router->post('/trips/{id}/gear/{itemId}/delete', [TripController::class, 'deleteGearItem'], $tripModule);
+    $router->post('/trips/{id}/budget', [TripController::class, 'setBudgetCategory'], $tripModule);
+    $router->post('/trips/{id}/budget/{categoryId}/delete', [TripController::class, 'deleteBudgetCategory'], $tripModule);
+    $router->post('/trips/{id}/savings', [TripController::class, 'updateSavings'], $tripModule);
 
     $speciesModule = [[RequireModule::class, 'species.tracking']];
     $router->get('/species', [SpeciesController::class, 'index'], $speciesModule);

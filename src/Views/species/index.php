@@ -54,6 +54,7 @@
     <?php if (empty($species)): ?>
       <p class="muted">No species match these filters.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Common name</th><th>Scientific name</th><th>Category</th><th>Difficulty</th><th>Status</th><th>Encounters</th><th></th></tr></thead>
         <tbody>
@@ -70,15 +71,23 @@
               <td><span class="badge badge-<?= e($s['status']['badge']) ?>"><?= e($s['status']['label']) ?></span></td>
               <td><?= (int) $s['encounter_count'] ?></td>
               <td>
-                <form method="post" action="<?= e(app_url('species/' . $s['id'] . '/wanted/toggle')) ?>" style="margin:0;">
+                <form method="post" action="<?= e(app_url('species/' . $s['id'] . '/wanted/toggle')) ?>" style="display:inline;margin:0;">
                   <?= csrf_field() ?>
                   <button type="submit" class="btn btn-sm btn-secondary"><?= $s['is_wanted'] ? '★ Wanted' : '☆ Want it' ?></button>
                 </form>
+                <?php if ($s['is_editable']): ?>
+                  <a href="<?= e(app_url('species/' . $s['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a>
+                  <form method="post" action="<?= e(app_url('species/' . $s['id'] . '/delete')) ?>" onsubmit="return confirm('Delete this species entry?');" style="display:inline;margin:0;">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-sm btn-secondary" style="color:var(--color-danger);">Delete</button>
+                  </form>
+                <?php endif; ?>
               </td>
             </tr>
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 </div>

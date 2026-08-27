@@ -87,4 +87,23 @@ final class DiveSiteServiceTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         DiveSiteService::create($this->accountId, $this->userId, ['name' => 'Bad Coords', 'latitude' => '999'], 'metric');
     }
+
+    public function test_water_body_type_round_trips(): void
+    {
+        $site = DiveSiteService::create($this->accountId, $this->userId, ['name' => 'Inland Quarry', 'water_body_type' => 'Landlocked'], 'metric');
+        $this->siteIds[] = (int) $site['id'];
+
+        $this->assertSame('Landlocked', $site['water_body_type']);
+
+        $found = DiveSiteService::find((int) $site['id'], $this->accountId);
+        $this->assertSame('Landlocked', $found['water_body_type']);
+    }
+
+    public function test_water_body_type_rejects_values_outside_the_suggested_list(): void
+    {
+        $site = DiveSiteService::create($this->accountId, $this->userId, ['name' => 'Junk Value Site', 'water_body_type' => 'Not A Real Type'], 'metric');
+        $this->siteIds[] = (int) $site['id'];
+
+        $this->assertNull($site['water_body_type']);
+    }
 }

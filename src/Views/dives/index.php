@@ -8,6 +8,7 @@
     <?php if (empty($dives)): ?>
       <p class="muted">No dives logged yet. <a href="<?= e(app_url('dives/create')) ?>">Log your first dive</a>.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead>
           <tr>
@@ -29,11 +30,18 @@
               <td><?= e($dive['dive_type'] ?? '—') ?></td>
               <td><span class="readout"><?= $dive['max_depth_display'] !== null ? e((string) $dive['max_depth_display']) . ' ' . e($depthLabel) : '—' ?></span></td>
               <td><span class="readout"><?= $dive['duration_minutes'] !== null ? e((string) $dive['duration_minutes']) . ' min' : '—' ?></span></td>
-              <td><a href="<?= e(app_url('dives/' . $dive['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a></td>
+              <td>
+                <a href="<?= e(app_url('dives/' . $dive['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a>
+                <form method="post" action="<?= e(app_url('dives/' . $dive['id'] . '/delete')) ?>" onsubmit="return confirm('Delete this dive? This cannot be undone.');" style="display:inline;margin:0;">
+                  <?= csrf_field() ?>
+                  <button type="submit" class="btn btn-sm btn-secondary" style="color:var(--color-danger);">Delete</button>
+                </form>
+              </td>
             </tr>
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
 
       <?php if ($totalPages > 1): ?>
         <div class="row" style="justify-content:center;margin-top:var(--space-3);">

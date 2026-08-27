@@ -21,6 +21,7 @@
     <?php if (empty($items)): ?>
       <p class="muted">No certifications yet. <a href="<?= e(app_url('certifications/create')) ?>">Add your first one</a>.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Certification</th><th>Agency</th><th>Issued</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -30,11 +31,18 @@
               <td><?= e($item['agency'] ?? '—') ?></td>
               <td><?= e($item['issue_date'] ?? '—') ?></td>
               <td><span class="badge badge-<?= e($item['expiry_status']['badge']) ?>"><?= e($item['expiry_status']['label']) ?></span></td>
-              <td><a href="<?= e(app_url('certifications/' . $item['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a></td>
+              <td>
+                <a href="<?= e(app_url('certifications/' . $item['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a>
+                <form method="post" action="<?= e(app_url('certifications/' . $item['id'] . '/delete')) ?>" onsubmit="return confirm('Delete this certification?');" style="display:inline;margin:0;">
+                  <?= csrf_field() ?>
+                  <button type="submit" class="btn btn-sm btn-secondary" style="color:var(--color-danger);">Delete</button>
+                </form>
+              </td>
             </tr>
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 </div>

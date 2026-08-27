@@ -33,6 +33,7 @@ final class DiveSiteController
             'values' => [],
             'system' => $request->user['measurement_system'],
             'siteTypes' => DiveSiteService::SITE_TYPES,
+            'waterBodyTypes' => DiveSiteService::WATER_BODY_TYPES,
         ]);
     }
 
@@ -55,6 +56,7 @@ final class DiveSiteController
                 'values' => $request->all(),
                 'system' => $request->user['measurement_system'],
                 'siteTypes' => DiveSiteService::SITE_TYPES,
+            'waterBodyTypes' => DiveSiteService::WATER_BODY_TYPES,
                 'error' => $e->getMessage(),
             ]);
         }
@@ -103,6 +105,7 @@ final class DiveSiteController
             'values' => DiveSiteService::toFormValues(DiveSiteService::toDisplay($site, $system)),
             'system' => $system,
             'siteTypes' => DiveSiteService::SITE_TYPES,
+            'waterBodyTypes' => DiveSiteService::WATER_BODY_TYPES,
         ]);
     }
 
@@ -129,6 +132,7 @@ final class DiveSiteController
                 'values' => $request->all(),
                 'system' => $request->user['measurement_system'],
                 'siteTypes' => DiveSiteService::SITE_TYPES,
+            'waterBodyTypes' => DiveSiteService::WATER_BODY_TYPES,
                 'error' => $e->getMessage(),
             ]);
         }

@@ -19,6 +19,7 @@ $typeLabels = [
     <?php if (empty($goals)): ?>
       <p class="muted">No goals yet — try "Do 50 dives" below.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Goal</th><th>Type</th><th>Progress</th><th>Target date</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -64,6 +65,7 @@ $typeLabels = [
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
 
     <h3>New goal</h3>

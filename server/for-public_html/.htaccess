@@ -1,0 +1,14 @@
+RewriteEngine On
+
+# Apache/mod_php strips the Authorization header from $_SERVER by default;
+# without this, bearer-token API auth silently looks unauthenticated.
+RewriteCond %{HTTP:Authorization} ^(.*)
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+
+# Serve real files/directories (assets) directly.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Everything else goes through the front controller.
+RewriteRule ^ index.php [L]

@@ -18,6 +18,7 @@ use PDO;
 final class DiveSiteService
 {
     public const SITE_TYPES = ['Reef', 'Wreck', 'Wall', 'Cave', 'Muck', 'Drift', 'Pinnacle', 'Other'];
+    public const WATER_BODY_TYPES = ['Ocean', 'Landlocked'];
 
     public static function listForAccount(int $accountId): array
     {
@@ -188,6 +189,7 @@ final class DiveSiteService
             'region' => $str($input['region'] ?? null),
             'description' => $str($input['description'] ?? null),
             'site_type' => $str($input['site_type'] ?? null),
+            'water_body_type' => in_array($input['water_body_type'] ?? null, self::WATER_BODY_TYPES, true) ? $input['water_body_type'] : null,
             'typical_depth_m' => Units::depthToStorage($float($input['typical_depth'] ?? null), $measurementSystem),
             'access_info' => $str($input['access_info'] ?? null),
             'hazards' => $str($input['hazards'] ?? null),
@@ -230,6 +232,7 @@ final class DiveSiteService
             'region' => $displaySite['region'],
             'description' => $displaySite['description'],
             'site_type' => $displaySite['site_type'],
+            'water_body_type' => $displaySite['water_body_type'],
             'typical_depth' => $displaySite['typical_depth_display'],
             'access_info' => $displaySite['access_info'],
             'hazards' => $displaySite['hazards'],

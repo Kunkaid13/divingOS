@@ -15,6 +15,7 @@
     <?php if (empty($items)): ?>
       <p class="muted">No equipment yet. <a href="<?= e(app_url('equipment/create')) ?>">Add your first item</a>.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Type</th><th>Manufacturer / Model</th><th>Status</th><th>Dives used on</th><th>Maintenance</th><th></th></tr></thead>
         <tbody>
@@ -25,11 +26,18 @@
               <td><span class="badge badge-<?= $item['status'] === 'Active' ? 'active' : 'planned' ?>"><?= e($item['status']) ?></span></td>
               <td><?= (int) $item['dive_count'] ?></td>
               <td><span class="badge badge-<?= e($item['due_status']['badge']) ?>"><?= e($item['due_status']['label']) ?></span></td>
-              <td><a href="<?= e(app_url('equipment/' . $item['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a></td>
+              <td>
+                <a href="<?= e(app_url('equipment/' . $item['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a>
+                <form method="post" action="<?= e(app_url('equipment/' . $item['id'] . '/delete')) ?>" onsubmit="return confirm('Delete this equipment item? Maintenance history goes with it.');" style="display:inline;margin:0;">
+                  <?= csrf_field() ?>
+                  <button type="submit" class="btn btn-sm btn-secondary" style="color:var(--color-danger);">Delete</button>
+                </form>
+              </td>
             </tr>
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 </div>

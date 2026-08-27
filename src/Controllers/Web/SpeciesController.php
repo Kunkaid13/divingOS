@@ -30,6 +30,7 @@ final class SpeciesController
             $tracking = SpeciesTrackingService::getTracking((int) $s['id'], $accountId);
             $s['is_wanted'] = (bool) ($tracking['is_wanted'] ?? false);
             $s['status'] = SpeciesTrackingService::statusFor((int) $s['encounter_count'], $s['is_wanted']);
+            $s['is_editable'] = SpeciesService::isEditable($s, $accountId);
             return $s;
         }, $species);
 

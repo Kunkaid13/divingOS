@@ -12,19 +12,24 @@ $user = CurrentRequest::user();
   <title><?= isset($title) ? e($title) . ' — divingOS' : 'divingOS' ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;600&family=Caveat:wght@600&display=swap">
   <link rel="stylesheet" href="<?= e(asset('css/base.css')) ?>">
 </head>
 <body>
   <header class="site-header">
     <div class="container">
       <a class="brand" href="<?= e(app_url()) ?>"><span>diving</span>OS</a>
-      <ul class="nav-links">
+      <?php if ($user): ?>
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">
+          <span></span><span></span><span></span>
+        </button>
+      <?php endif; ?>
+      <ul class="nav-links" id="navLinks">
         <?php if ($user): ?>
           <?php
           // label => [nav_url_segment => label, ...]
           $navGroups = [
-              'Dive' => ['dives' => 'Dive Log', 'dive-sites' => 'Dive Sites', 'maps' => 'Map'],
+              'Dive' => ['dives' => 'Dive Log', 'dive-sites' => 'Dive Sites', 'maps' => 'Map', 'dives/import' => 'Import'],
               'Plan' => ['trips' => 'Trips'],
               'Explore' => ['species' => 'Species', 'bucket-list' => 'Bucket List'],
               'Gear' => ['equipment' => 'Equipment', 'maintenance' => 'Maintenance'],

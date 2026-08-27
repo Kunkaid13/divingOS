@@ -142,6 +142,32 @@ final class MediaService
         return true;
     }
 
+    /**
+     * Stores a server-generated PNG (e.g. a canvas-drawn dive-log signature)
+     * as an ordinary media row — same storage/streaming/deletion path as an
+     * uploaded photo, just skipping the upload-specific checks (there's no
+     * $_FILES entry to validate) since the bytes already live in memory.
+     */
+    public static function storeGeneratedPng(int $accountId, int $userId, string $pngBinary, string $originalFilename, string $entityType, int $entityId): array
+    {
+        $uuid = self::uuid();
+        $path = sprintf('%d/%s/%s.png', $accountId, date('Y/m'), $uuid);
+
+        (new StorageService())->put($path, $pngBinary);
+
+        $pdo = Connection::pdo();
+        $stmt = $pdo->prepare(
+            'INSERT INTO media (owner_user_id, account_id, entity_type, entity_id, disk, path, original_filename, mime_type, size_bytes, meta, created_at)
+             VALUES (?, ?, ?, ?, \'local\', ?, ?, \'image/png\', ?, ?, NOW())'
+        );
+        $stmt->execute([$userId, $accountId, $entityType, $entityId, $path, $originalFilename, strlen($pngBinary), json_encode(['category' => 'image', 'generated' => true])]);
+        $id = (int) $pdo->lastInsertId();
+
+        AuditLogger::log('media.uploaded', $accountId, $userId, 'media', $id, ['filename' => $originalFilename]);
+
+        return self::find($id, $accountId);
+    }
+
     public static function listForAccount(int $accountId, ?string $entityType = null, ?int $entityId = null, int $limit = 60, int $offset = 0): array
     {
         $sql = 'SELECT * FROM media WHERE account_id = ?';

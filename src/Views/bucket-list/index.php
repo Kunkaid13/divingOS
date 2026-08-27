@@ -20,6 +20,7 @@ $statusBadges = ['not_started' => 'disabled', 'planned' => 'planned', 'done' => 
     <?php if (empty($items)): ?>
       <p class="muted">Nothing on your list yet — try "Dive a wreck" below.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Item</th><th>Category</th><th>Priority</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -71,6 +72,7 @@ $statusBadges = ['not_started' => 'disabled', 'planned' => 'planned', 'done' => 
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
 
     <h3>New item</h3>

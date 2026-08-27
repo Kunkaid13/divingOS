@@ -93,3 +93,41 @@ window.DivingOS = (function () {
     }
   });
 })();
+
+/**
+ * Mobile nav toggle (hamburger) — shows/hides the grouped nav as a
+ * full-width stacked panel below ~860px (see base.css), where the
+ * 7-group horizontal nav no longer fits. Above that width this is inert;
+ * .nav-toggle is display:none and .nav-links is always visible.
+ */
+(function () {
+  const toggle = document.getElementById('navToggle');
+  const links = document.getElementById('navLinks');
+  if (!toggle || !links) {
+    return;
+  }
+
+  function close() {
+    links.classList.remove('mobile-open');
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+
+  toggle.addEventListener('click', function (event) {
+    event.stopPropagation();
+    const willOpen = !links.classList.contains('mobile-open');
+    links.classList.toggle('mobile-open', willOpen);
+    toggle.setAttribute('aria-expanded', String(willOpen));
+  });
+
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('#navLinks') && !event.target.closest('#navToggle')) {
+      close();
+    }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      close();
+    }
+  });
+})();

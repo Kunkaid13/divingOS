@@ -23,12 +23,14 @@ $fmt = static fn ($value, string $suffix = '') => $value === null || $value === 
 
   <div class="card">
     <h2 class="mt-0">Details</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <tr><th>Type</th><td><?= $fmt($item['equipment_type']) ?></td><th>Status</th><td><?= $fmt($item['status']) ?></td></tr>
       <tr><th>Serial number</th><td><?= $fmt($item['serial_number']) ?></td><th>Dives used on</th><td><?= (int) $item['dive_count'] ?></td></tr>
       <tr><th>Purchase date</th><td><?= $fmt($item['purchase_date']) ?></td><th>Purchase price</th><td><?= $fmt(Money::format($item['purchase_price'], $currency)) ?></td></tr>
       <tr><th>Warranty expires</th><td><?= $fmt($item['warranty_expires']) ?></td><th>Supplier</th><td><?= $fmt($item['supplier']) ?></td></tr>
     </table>
+      </div>
     <?php if (!empty($item['notes'])): ?>
       <p style="white-space:pre-wrap;margin-top:var(--space-3);"><?= e($item['notes']) ?></p>
     <?php endif; ?>
@@ -46,6 +48,7 @@ $fmt = static fn ($value, string $suffix = '') => $value === null || $value === 
     <?php if (empty($maintenance)): ?>
       <p class="muted">No maintenance recorded yet.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Date</th><th>Type</th><th>Provider</th><th>Cost</th><th>Next due</th><th></th></tr></thead>
         <tbody>
@@ -66,6 +69,7 @@ $fmt = static fn ($value, string $suffix = '') => $value === null || $value === 
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
 
     <h3>Add a record</h3>
@@ -112,6 +116,7 @@ $fmt = static fn ($value, string $suffix = '') => $value === null || $value === 
     <?php if (empty($dives)): ?>
       <p class="muted">Not linked to any dives yet — link it from a dive's edit form.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>#</th><th>Date</th><th>Site</th></tr></thead>
         <tbody>
@@ -124,6 +129,7 @@ $fmt = static fn ($value, string $suffix = '') => $value === null || $value === 
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 

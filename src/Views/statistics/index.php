@@ -46,6 +46,7 @@ $t = $stats['totals'];
     <?php if (empty($stats['dives_per_year'])): ?>
       <p class="muted">No dives logged yet.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Year</th><th>Dives</th></tr></thead>
         <tbody>
@@ -54,6 +55,7 @@ $t = $stats['totals'];
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 
@@ -62,6 +64,7 @@ $t = $stats['totals'];
     <?php if (empty($stats['dives_per_site'])): ?>
       <p class="muted">No dives logged yet.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Site</th><th>Dives</th></tr></thead>
         <tbody>
@@ -70,6 +73,7 @@ $t = $stats['totals'];
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 
@@ -78,6 +82,7 @@ $t = $stats['totals'];
     <?php if (empty($stats['equipment_usage'])): ?>
       <p class="muted">No equipment logged yet.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Item</th><th>Dives used on</th></tr></thead>
         <tbody>
@@ -86,6 +91,7 @@ $t = $stats['totals'];
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 
@@ -94,6 +100,7 @@ $t = $stats['totals'];
     <?php if (empty($stats['sac_trend'])): ?>
       <p class="muted">Not enough data — SAC needs cylinder size, start/end pressure, average depth and duration logged (metric cylinders only).</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Dive</th><th>Date</th><th>SAC (L/min)</th></tr></thead>
         <tbody>
@@ -106,6 +113,7 @@ $t = $stats['totals'];
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 

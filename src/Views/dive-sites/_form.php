@@ -29,6 +29,15 @@ $depthLabel = Units::depthLabel($system);
         <label for="typical_depth">Typical depth (<?= e($depthLabel) ?>)</label>
         <input type="text" id="typical_depth" name="typical_depth" value="<?= $v('typical_depth') ?>">
       </div>
+      <div class="form-group">
+        <label for="water_body_type">Ocean or landlocked</label>
+        <select id="water_body_type" name="water_body_type">
+          <option value="">—</option>
+          <?php foreach ($waterBodyTypes as $opt): ?>
+            <option value="<?= e($opt) ?>" <?= ($values['water_body_type'] ?? '') === $opt ? 'selected' : '' ?>><?= e($opt) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
     </div>
     <div class="row">
       <div class="form-group">

@@ -22,7 +22,8 @@ $fmtTime = static fn (?string $iso) => $iso ? e(substr($iso, -5)) : '—';
         <?php if ($w === null): ?>
           <p class="muted">Weather data isn't available for this date (the provider's forecast horizon is limited).</p>
         <?php else: ?>
-          <table>
+          <div class="table-scroll">
+      <table>
             <tr>
               <th>Temperature</th><td><span class="readout"><?= $w['temperature_c'] !== null ? round($w['temperature_c'], 1) . ' °C' : '—' ?></span></td>
               <th>Wind</th><td><span class="readout"><?= $w['wind_speed_kmh'] !== null ? round($w['wind_speed_kmh']) . ' km/h' . ($w['wind_direction_deg'] !== null ? ' @ ' . round($w['wind_direction_deg']) . '°' : '') : '—' ?></span></td>
@@ -36,6 +37,7 @@ $fmtTime = static fn (?string $iso) => $iso ? e(substr($iso, -5)) : '—';
               <th>Sunset</th><td><span class="readout"><?= $fmtTime($w['sunset']) ?></span></td>
             </tr>
           </table>
+      </div>
           <p class="muted" style="font-size:0.85em;">Source: <?= e($w['source']) ?>, for <?= e($w['as_of']) ?></p>
         <?php endif; ?>
       <?php endif; ?>

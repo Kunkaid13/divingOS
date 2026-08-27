@@ -8,6 +8,7 @@
     <?php if (empty($goals)): ?>
       <p class="muted">No goals yet — try "See 100 species" below.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Goal</th><th>Progress</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -40,6 +41,7 @@
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
 
     <h3>New goal</h3>

@@ -18,11 +18,13 @@ $fmt = static fn ($value) => $value === null || $value === '' ? '—' : e((strin
 
   <div class="card">
     <h2 class="mt-0">Details</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <tr><th>Agency</th><td><?= $fmt($item['agency']) ?></td><th>Certification number</th><td><?= $fmt($item['certification_number']) ?></td></tr>
       <tr><th>Instructor</th><td><?= $fmt($item['instructor_name']) ?></td><th>Builds on</th><td><?= $previous !== null ? '<a href="' . e(app_url('certifications/' . $previous['id'])) . '">' . e($previous['name']) . '</a>' : '—' ?></td></tr>
       <tr><th>Issue date</th><td><?= $fmt($item['issue_date']) ?></td><th>Expiry date</th><td><?= $fmt($item['expiry_date']) ?></td></tr>
     </table>
+      </div>
     <?php if (!empty($item['prerequisites'])): ?>
       <h3>Prerequisites</h3>
       <p style="white-space:pre-wrap;"><?= e($item['prerequisites']) ?></p>

@@ -1,0 +1,42 @@
+{
+    "name": "divingos/platform",
+    "description": "divingOS - modular scuba diving platform",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.0",
+        "firebase/php-jwt": "^7.1",
+        "league/commonmark": "^2.4",
+        "league/flysystem": "^2.5",
+        "monolog/monolog": "^2.9",
+        "nikic/fast-route": "^1.3",
+        "robmorgan/phinx": "^0.12",
+        "vlucas/phpdotenv": "^5.6"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "DivingOS\\": "src/"
+        },
+        "files": [
+            "src/Core/Support/helpers.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "DivingOS\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "migrate": "phinx migrate",
+        "migrate:rollback": "phinx rollback",
+        "seed": "phinx seed:run"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

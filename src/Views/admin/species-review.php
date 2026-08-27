@@ -6,6 +6,7 @@
     <?php if (empty($pending)): ?>
       <p class="muted">Nothing pending review.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Common name</th><th>Category</th><th>Created by</th><th>Account</th><th>Submitted</th><th></th></tr></thead>
         <tbody>
@@ -30,6 +31,7 @@
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 </div>

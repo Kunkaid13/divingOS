@@ -49,11 +49,13 @@ $depthRange = ($species['depth_range_min_m'] !== null || $species['depth_range_m
 
   <div class="card">
     <h2 class="mt-0">Details</h2>
-    <table>
+    <div class="table-scroll">
+      <table>
       <tr><th>Category</th><td><?= $fmt($species['category']) ?></td><th>Family</th><td><?= $fmt($species['family']) ?></td></tr>
       <tr><th>Habitat</th><td><?= $fmt($species['habitat']) ?></td><th>Typical depth</th><td><?= $depthRange ?></td></tr>
       <tr><th>Difficulty to ID</th><td><?= $fmt($species['difficulty']) ?></td><th>Conservation status</th><td><?= $fmt($species['conservation_status']) ?></td></tr>
     </table>
+      </div>
     <?php if (!empty($species['description'])): ?><p style="margin-top:var(--space-3);"><?= e($species['description']) ?></p><?php endif; ?>
     <?php if (!empty($species['geographic_distribution'])): ?><p><strong>Distribution:</strong> <?= e($species['geographic_distribution']) ?></p><?php endif; ?>
     <?php if (!empty($species['identification_notes'])): ?><p><strong>Identification:</strong> <?= e($species['identification_notes']) ?></p><?php endif; ?>
@@ -99,6 +101,7 @@ $depthRange = ($species['depth_range_min_m'] !== null || $species['depth_range_m
     <?php if (empty($encounters)): ?>
       <p class="muted">No encounters logged yet.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Date</th><th>Where</th><th>Notes</th><th></th></tr></thead>
         <tbody>
@@ -125,6 +128,7 @@ $depthRange = ($species['depth_range_min_m'] !== null || $species['depth_range_m
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
 
     <h3>Log a sighting</h3>

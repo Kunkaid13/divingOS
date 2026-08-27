@@ -70,6 +70,10 @@ $pressureLabel = Units::pressureLabel($system);
         <input type="text" id="buddy" name="buddy" value="<?= $v('buddy') ?>">
       </div>
       <div class="form-group">
+        <label for="dive_master">Dive master</label>
+        <input type="text" id="dive_master" name="dive_master" value="<?= $v('dive_master') ?>">
+      </div>
+      <div class="form-group">
         <label for="access_type">Shore / boat</label>
         <select id="access_type" name="access_type">
           <option value="">—</option>

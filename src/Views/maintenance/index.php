@@ -15,6 +15,7 @@
     <?php if (empty($items)): ?>
       <p class="muted">No equipment yet. <a href="<?= e(app_url('equipment/create')) ?>">Add your first item</a>.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Item</th><th>Status</th><th>Next due</th></tr></thead>
         <tbody>
@@ -27,6 +28,7 @@
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 
@@ -35,6 +37,7 @@
     <?php if (empty($records)): ?>
       <p class="muted">No maintenance recorded yet.</p>
     <?php else: ?>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>Date</th><th>Item</th><th>Type</th><th>Provider</th><th>Cost</th><th>Next due</th></tr></thead>
         <tbody>
@@ -50,6 +53,7 @@
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     <?php endif; ?>
   </div>
 

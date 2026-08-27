@@ -68,7 +68,7 @@ final class DiveService
     public static function create(int $accountId, int $userId, array $input, string $measurementSystem): array
     {
         $data = self::parseInput($input, $measurementSystem);
-        self::validate($data);
+        self::validate($data, $accountId);
 
         $pdo = Connection::pdo();
         $columns = array_keys($data);
@@ -94,7 +94,7 @@ final class DiveService
         }
 
         $data = self::parseInput($input, $measurementSystem);
-        self::validate($data);
+        self::validate($data, $accountId, $id);
 
         $pdo = Connection::pdo();
         $assignments = implode(', ', array_map(static fn (string $c) => "`{$c}` = ?", array_keys($data)));
@@ -123,7 +123,7 @@ final class DiveService
     private static function reindex(int $id, int $accountId, array $data): void
     {
         $title = 'Dive' . (isset($data['dive_number']) ? " #{$data['dive_number']}" : '') . " — {$data['dive_site_name']}";
-        $body = trim(($data['buddy'] ?? '') . "\n" . ($data['notes'] ?? ''));
+        $body = trim(($data['buddy'] ?? '') . ' ' . ($data['dive_master'] ?? '') . "\n" . ($data['notes'] ?? ''));
         SearchService::index('dive', $id, $accountId, $title, $body !== '' ? $body : null);
     }
 
@@ -148,6 +148,7 @@ final class DiveService
             'access_type' => in_array($input['access_type'] ?? null, ['shore', 'boat'], true) ? $input['access_type'] : null,
             'entry_method' => $str($input['entry_method'] ?? null),
             'buddy' => $str($input['buddy'] ?? null),
+            'dive_master' => $str($input['dive_master'] ?? null),
             'dive_type' => $str($input['dive_type'] ?? null),
             'water_temp_c' => Units::tempToStorage($float($input['water_temp'] ?? null), $measurementSystem),
             'air_temp_c' => Units::tempToStorage($float($input['air_temp'] ?? null), $measurementSystem),
@@ -168,7 +169,8 @@ final class DiveService
         ];
     }
 
-    private static function validate(array $data): void
+    /** $excludeId is the dive's own id on an update, so it doesn't collide with itself when re-saving the same number. */
+    private static function validate(array $data, int $accountId, ?int $excludeId = null): void
     {
         if (empty($data['dive_date'])) {
             throw new \InvalidArgumentException('Dive date is required.');
@@ -181,6 +183,9 @@ final class DiveService
         }
         if ($data['nitrox_percentage'] !== null && ($data['nitrox_percentage'] < 0 || $data['nitrox_percentage'] > 100)) {
             throw new \InvalidArgumentException('Nitrox percentage must be between 0 and 100.');
+        }
+        if ($data['dive_number'] !== null && self::diveNumberTaken($accountId, $data['dive_number'], $excludeId)) {
+            throw new \InvalidArgumentException("Dive #{$data['dive_number']} is already used by another dive in your log.");
         }
     }
 
@@ -226,6 +231,7 @@ final class DiveService
             'access_type' => $displayDive['access_type'],
             'entry_method' => $displayDive['entry_method'],
             'buddy' => $displayDive['buddy'],
+            'dive_master' => $displayDive['dive_master'],
             'dive_type' => $displayDive['dive_type'],
             'water_temp' => $displayDive['water_temp_display'],
             'air_temp' => $displayDive['air_temp_display'],
@@ -276,6 +282,21 @@ final class DiveService
         $atmospheresAbsolute = ($avgDepth / 10) + 1;
 
         return round($gasUsedLiters / $atmospheresAbsolute / $duration, 2);
+    }
+
+    private static function diveNumberTaken(int $accountId, int $diveNumber, ?int $excludeId): bool
+    {
+        $sql = 'SELECT 1 FROM dives WHERE account_id = ? AND dive_number = ?';
+        $params = [$accountId, $diveNumber];
+        if ($excludeId !== null) {
+            $sql .= ' AND id != ?';
+            $params[] = $excludeId;
+        }
+
+        $stmt = Connection::pdo()->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchColumn() !== false;
     }
 
     private static function nf(mixed $value): ?float
