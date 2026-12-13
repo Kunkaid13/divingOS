@@ -3,38 +3,29 @@
 declare(strict_types=1);
 
 /**
- * Publishes a divingOS release that live sites pick up through
- * Dashboard → Updates (see WP/wp-content/plugins/divingos/includes/Updater.php).
+ * Prepares a divingOS version for live sites, which update straight from the
+ * GitHub repository (see WP/wp-content/plugins/divingos/includes/Updater.php).
  *
- *   php tools/release.php 0.3.0                       bump versions + build zips only
- *   php tools/release.php 0.3.0 --publish             ...and create the GitHub release
- *   php tools/release.php 0.3.0 --publish --notes="Feed can be switched off"
+ *   php tools/release.php 0.3.1
  *
- * --publish needs a GitHub token with "Contents: read and write" on the repo,
- * in the GITHUB_TOKEN environment variable (never commit it).
- * Push your commits first: the release tag is created on the remote main branch.
+ * Sets the plugin and theme Version to 0.3.1, syncs the app code into the
+ * plugin and builds dist/ zips. Then commit and push to main: sites see the
+ * higher version on GitHub and offer the update in Dashboard → Updates.
  */
 
 $root = dirname(__DIR__);
-$repo = getenv('DIVINGOS_GITHUB_REPO') ?: 'Kunkaid13/divingOS';
 $php = PHP_BINARY;
 
 $args = array_slice($argv, 1);
 $version = null;
-$publish = false;
-$notes = null;
 foreach ($args as $arg) {
-    if ($arg === '--publish') {
-        $publish = true;
-    } elseif (str_starts_with($arg, '--notes=')) {
-        $notes = substr($arg, 8);
-    } elseif ($version === null) {
+    if ($version === null) {
         $version = ltrim($arg, 'vV');
     }
 }
 
 if ($version === null || !preg_match('/^\d+\.\d+\.\d+$/', $version)) {
-    fwrite(STDERR, "Usage: php tools/release.php X.Y.Z [--publish] [--notes=\"...\"]\n");
+    fwrite(STDERR, "Usage: php tools/release.php X.Y.Z\n");
     exit(1);
 }
 
@@ -73,76 +64,6 @@ foreach (['sync-wp-plugin.php', 'build-wp-zips.php'] as $tool) {
     }
 }
 
-if (!$publish) {
-    echo "\nBuilt dist/divingos-plugin.zip and dist/divingos-theme.zip for {$version}.\n";
-    echo "Commit and push, then publish with --publish, or create release v{$version} by hand on GitHub\n";
-    echo "and attach both zips (names must stay divingos-plugin.zip and divingos-theme.zip).\n";
-    exit(0);
-}
-
-// 3. Create the GitHub release and upload both zips.
-$token = getenv('GITHUB_TOKEN');
-if (!$token) {
-    fwrite(STDERR, "Set GITHUB_TOKEN to publish (a token with Contents: read and write on {$repo}).\n");
-    exit(1);
-}
-
-if ($notes === null) {
-    $previous = trim((string) shell_exec('git -C ' . escapeshellarg($root) . ' describe --tags --abbrev=0 2>' . (PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null')));
-    $range = $previous !== '' ? escapeshellarg($previous . '..HEAD') : '-20';
-    $notes = trim((string) shell_exec('git -C ' . escapeshellarg($root) . ' log --pretty=format:"- %s" ' . $range));
-}
-
-function github(string $method, string $url, string $token, ?string $body = null, string $contentType = 'application/json'): array
-{
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_CUSTOMREQUEST => $method,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER => [
-            'Accept: application/vnd.github+json',
-            'Authorization: Bearer ' . $token,
-            'User-Agent: divingOS-release',
-            'X-GitHub-Api-Version: 2022-11-28',
-            'Content-Type: ' . $contentType,
-        ],
-        CURLOPT_POSTFIELDS => $body,
-        CURLOPT_TIMEOUT => 300,
-    ]);
-    $response = curl_exec($ch);
-    $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    $error = curl_error($ch);
-    curl_close($ch);
-    if ($response === false) {
-        fwrite(STDERR, "Request to {$url} failed: {$error}\n");
-        exit(1);
-    }
-
-    return [$code, json_decode((string) $response, true)];
-}
-
-[$code, $release] = github('POST', "https://api.github.com/repos/{$repo}/releases", $token, json_encode([
-    'tag_name' => 'v' . $version,
-    'target_commitish' => 'main',
-    'name' => 'divingOS ' . $version,
-    'body' => $notes,
-    'draft' => false,
-    'prerelease' => false,
-]));
-if ($code !== 201) {
-    fwrite(STDERR, "Creating the release failed (HTTP {$code}): " . ($release['message'] ?? '') . "\n");
-    exit(1);
-}
-
-$uploadBase = preg_replace('/\{.*$/', '', (string) $release['upload_url']);
-foreach (['divingos-plugin.zip', 'divingos-theme.zip'] as $asset) {
-    [$code, $result] = github('POST', $uploadBase . '?name=' . $asset, $token, file_get_contents($root . '/dist/' . $asset), 'application/zip');
-    if ($code !== 201) {
-        fwrite(STDERR, "Uploading {$asset} failed (HTTP {$code}): " . ($result['message'] ?? '') . "\n");
-        exit(1);
-    }
-    echo "Uploaded {$asset}\n";
-}
-
-echo "\nPublished {$release['html_url']}\n";
-echo "Live sites will offer the update within ~12 hours, or straight away via Settings → divingOS → Check for updates now.\n";
+echo "\nVersion {$version} is ready (zips in dist/ if you ever need a manual install).\n";
+echo "Commit and push to main; live sites pick it up from GitHub:\n";
+echo "  git add -A && git commit -m \"divingOS {$version}\" && git push origin main\n";

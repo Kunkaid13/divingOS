@@ -112,15 +112,19 @@ final class Admin
 
     private static function renderUpdates(): void
     {
-        $release = Updater::latest();
+        $head = Updater::latest();
         $error = Updater::lastError();
         $checked = (int) get_site_option('divingos_github_checked_at', 0);
         $themeVersion = Updater::installedThemeVersion();
-        $newer = static fn (?string $installed) => $release !== null && $installed !== null && version_compare($release['version'], $installed, '>');
+        $pluginNew = Updater::pluginUpdateAvailable($head);
+        $themeNew = Updater::themeUpdateAvailable($head);
+        $repoUrl = 'https://github.com/' . Updater::repo();
         ?>
           <h2 id="updates">Updates</h2>
-          <p>New versions are published as releases on GitHub (<code><?php echo esc_html(Updater::repo()); ?></code>) and show up in
-            <a href="<?php echo esc_url(admin_url('update-core.php')); ?>">Dashboard → Updates</a> like any other plugin or theme. WordPress checks about twice a day.</p>
+          <p>Updates come straight from the <code><?php echo esc_html(Updater::branch()); ?></code> branch of
+            <a href="<?php echo esc_url($repoUrl); ?>" target="_blank" rel="noopener"><?php echo esc_html(Updater::repo()); ?></a>.
+            When the version number there is higher than the one installed, it shows up in
+            <a href="<?php echo esc_url(admin_url('update-core.php')); ?>">Dashboard → Updates</a>. WordPress checks about twice a day.</p>
           <table class="widefat striped" style="max-width:900px">
             <tbody>
               <tr><td style="width:180px"><strong>GitHub access</strong></td><td>
@@ -128,23 +132,24 @@ final class Admin
                     ? '<span style="color:#157a5c">&#10004;</span> Token set in wp-config.php'
                     : '<span style="color:#b23a2e">&#10008;</span> No token. The repository is private, so add <code>define(\'DIVINGOS_GITHUB_TOKEN\', \'github_pat_…\');</code> to wp-config.php.'; ?>
               </td></tr>
-              <tr><td><strong>Latest release</strong></td><td>
-                <?php if ($release !== null) : ?>
-                  <a href="<?php echo esc_url($release['url']); ?>" target="_blank" rel="noopener"><?php echo esc_html($release['version']); ?></a>
-                  <?php if ($release['published'] !== '') : ?><span class="description">published <?php echo esc_html(date_i18n(get_option('date_format'), strtotime($release['published']))); ?></span><?php endif; ?>
+              <tr><td><strong>Latest on GitHub</strong></td><td>
+                <?php if ($head !== null) : ?>
+                  Plugin <?php echo esc_html($head['plugin_version']); ?>, theme <?php echo esc_html($head['theme_version']); ?>
+                  &middot; commit <a href="<?php echo esc_url($head['url']); ?>" target="_blank" rel="noopener"><code><?php echo esc_html(substr($head['sha'], 0, 7)); ?></code></a>
+                  <?php if ($head['date'] !== '') : ?><span class="description">(<?php echo esc_html(date_i18n(get_option('date_format'), strtotime($head['date']))); ?>)</span><?php endif; ?>
                 <?php elseif ($error !== null) : ?>
                   <span style="color:#b23a2e"><?php echo esc_html($error); ?></span>
                 <?php else : ?>
                   Not checked yet.
                 <?php endif; ?>
               </td></tr>
-              <tr><td><strong>Plugin</strong></td><td>
+              <tr><td><strong>Installed plugin</strong></td><td>
                 <?php echo esc_html(Updater::installedPluginVersion()); ?>
-                <?php echo $newer(Updater::installedPluginVersion()) ? ' — <strong>update available</strong>' : ($release !== null ? ' — up to date' : ''); ?>
+                <?php echo $pluginNew ? ' — <strong>update available</strong>' : ($head !== null ? ' — up to date' : ''); ?>
               </td></tr>
-              <tr><td><strong>Theme</strong></td><td>
+              <tr><td><strong>Installed theme</strong></td><td>
                 <?php echo $themeVersion !== null ? esc_html($themeVersion) : 'Not installed'; ?>
-                <?php echo $newer($themeVersion) ? ' — <strong>update available</strong>' : ($release !== null && $themeVersion !== null ? ' — up to date' : ''); ?>
+                <?php echo $themeNew ? ' — <strong>update available</strong>' : ($head !== null && $themeVersion !== null ? ' — up to date' : ''); ?>
               </td></tr>
               <tr><td><strong>Last checked</strong></td><td><?php echo $checked > 0 ? esc_html(human_time_diff($checked) . ' ago') : 'Never'; ?></td></tr>
             </tbody>
@@ -153,7 +158,7 @@ final class Admin
             <input type="hidden" name="action" value="divingos_check_updates">
             <?php wp_nonce_field('divingos_check_updates'); ?>
             <?php submit_button('Check for updates now', 'secondary', 'submit', false); ?>
-            <?php if ($newer(Updater::installedPluginVersion()) || $newer($themeVersion)) : ?>
+            <?php if ($pluginNew || $themeNew) : ?>
               <a class="button button-primary" href="<?php echo esc_url(admin_url('update-core.php')); ?>">Go to updates</a>
             <?php endif; ?>
           </form>

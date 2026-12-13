@@ -12,7 +12,7 @@
 /WP/wp-content/uploads/
 /WP/wp-content/debug.log
 /WP/wp-content/upgrade/
-/WP/wp-content/plugins/divingos/vendor/
+# The plugin vendor/ IS committed: live sites update straight from the repo.
 
 # Built WordPress packages (php tools/build-wp-zips.php)
 /dist/
