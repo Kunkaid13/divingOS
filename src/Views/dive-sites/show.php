@@ -81,7 +81,7 @@ $hasCoords = $site['latitude'] !== null && $site['longitude'] !== null;
         <tbody>
           <?php foreach ($dives as $d): ?>
             <tr>
-              <td><a href="<?= e(app_url('dives/' . $d['id'])) ?>"><?= e((string) ($d['dive_number'] ?? $d['id'])) ?></a></td>
+              <td><?= module_link('dive.logging', 'dives/' . $d['id'], (string) ($d['dive_number'] ?? $d['id'])) ?></td>
               <td><?= e($d['dive_date']) ?></td>
               <td><?= $reading($d['max_depth_m'], ' m') ?></td>
               <td><?= $reading($d['duration_minutes'], ' min') ?></td>

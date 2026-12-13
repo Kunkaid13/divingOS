@@ -8,8 +8,11 @@ $typeLabels = [
 ];
 ?>
 <div class="stack">
-  <h1 class="mt-0">Goals</h1>
-  <p class="muted">Short/long-term diving goals with progress computed from your logged dives, trips, and certifications.</p>
+  <div class="page-head">
+    <div><h1><?= icon('target') ?> Goals</h1><p class="page-sub">Short/long-term diving goals with progress computed from your logged dives, trips, and certifications.</p></div>
+  </div>
+
+  <?= \DivingOS\Core\Http\View::render('progress/_tabs', ['active' => 'goals'], null) ?>
 
   <?php if (!empty($_GET['goal_error'])): ?>
     <div class="alert alert-error"><?= e($_GET['goal_error']) ?></div>

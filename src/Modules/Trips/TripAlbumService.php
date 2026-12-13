@@ -79,7 +79,8 @@ final class TripAlbumService
     }
 
     /** The trip's own photo if one was uploaded, else the earliest photo from any of its dives. */
-    private static function heroImage(int $tripId, int $accountId): ?array
+    /** Also reused by FeedService when a trip is shared to the feed — kept public for that. */
+    public static function heroImage(int $tripId, int $accountId): ?array
     {
         $pdo = Connection::pdo();
 

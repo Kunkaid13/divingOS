@@ -130,4 +130,18 @@ return [
         'dependencies' => [],
         'description' => 'In-app notification delivery (platform core service).',
     ],
+    'social.friends' => [
+        'name' => 'Friends',
+        'version' => '0.1.0',
+        'status' => 'active',
+        'dependencies' => [],
+        'description' => 'Mutual friend requests between platform users (not in the original brief — added per explicit request, Stage 12a).',
+    ],
+    'social.feed' => [
+        'name' => 'Social Feed',
+        'version' => '0.1.0',
+        'status' => 'active',
+        'dependencies' => ['social.friends'],
+        'description' => 'Global activity feed with a per-post friends-only option, likes and comments (not in the original brief — added per explicit request, Stage 12a).',
+    ],
 ];

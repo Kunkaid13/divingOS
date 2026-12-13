@@ -311,7 +311,7 @@ final class DiveImportService
 
     private static function importDir(int $importId): string
     {
-        return dirname(__DIR__, 3) . '/storage/imports/' . $importId;
+        return storage_path('imports/' . $importId);
     }
 
     private static function deleteDir(string $dir): void

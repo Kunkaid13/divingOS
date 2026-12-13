@@ -34,9 +34,18 @@ final class SpeciesController
             return $s;
         }, $species);
 
+        // Per-category counts for the sidebar, honouring every filter except category itself.
+        $categoryCounts = array_fill_keys(SpeciesService::CATEGORIES, 0);
+        foreach (SpeciesService::browseForAccount($accountId, array_diff_key($filters, ['category' => true])) as $row) {
+            $key = (string) ($row['category'] ?? 'Other');
+            $categoryCounts[$key] = ($categoryCounts[$key] ?? 0) + 1;
+        }
+
         return Response::view('species/index', [
             'title' => 'Species',
             'species' => $species,
+            'categoryCounts' => $categoryCounts,
+            'covers' => MediaService::coverImages($accountId, 'species', array_column($species, 'id')),
             'filters' => $filters,
             'categories' => SpeciesService::CATEGORIES,
             'difficulties' => SpeciesService::DIFFICULTIES,

@@ -14,9 +14,24 @@ use DivingOS\Core\Http\Request;
  */
 final class AuthContext
 {
+    private static ?\Closure $userResolver = null;
+
+    /**
+     * Let a host platform supply the logged-in user instead of $_SESSION
+     * (the WordPress plugin maps the WP user to a divingOS user). The
+     * resolver receives the Request and returns a user row or null; JWT
+     * bearer auth still applies as the fallback.
+     */
+    public static function setUserResolver(callable $resolver): void
+    {
+        self::$userResolver = \Closure::fromCallable($resolver);
+    }
+
     public static function resolve(Request $request): void
     {
-        $user = AuthService::userFromSession();
+        $user = self::$userResolver !== null
+            ? (self::$userResolver)($request)
+            : AuthService::userFromSession();
 
         if ($user === null) {
             $token = $request->bearerToken();

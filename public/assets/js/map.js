@@ -21,12 +21,15 @@ window.DivingOS.initMap = function (elementId, tileConfig, markers, options) {
     maxZoom: tileConfig.maxZoom,
   }).addTo(map);
 
+  // Glowing violet pin (styled in base.css) instead of Leaflet's default PNG marker.
+  var pin = L.divIcon({ className: 'map-pin', html: '<span></span>', iconSize: [24, 30], iconAnchor: [12, 30], popupAnchor: [0, -26] });
+
   var bounds = [];
   (markers || []).forEach(function (marker) {
     if (marker.lat === null || marker.lng === null) {
       return;
     }
-    var m = L.marker([marker.lat, marker.lng]).addTo(map);
+    var m = L.marker([marker.lat, marker.lng], { icon: pin }).addTo(map);
     if (marker.popupHtml) {
       m.bindPopup(marker.popupHtml);
     }

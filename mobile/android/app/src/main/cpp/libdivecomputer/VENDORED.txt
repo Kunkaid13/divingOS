@@ -1,0 +1,3 @@
+libdivecomputer 54d077e5089866c121fd3ef3aa4b092936159cfa (https://github.com/libdivecomputer/libdivecomputer), LGPL-2.1.
+Unmodified upstream include/ and src/; generated/ holds the configure outputs (version.h, revision.h).
+Source list in sources.txt is taken from upstream contrib/android/Android.mk.

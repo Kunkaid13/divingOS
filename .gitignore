@@ -6,3 +6,28 @@
 /storage/logs/*
 !/storage/logs/.gitkeep
 .phpunit.result.cache
+
+# WordPress install (WP/) — secrets, runtime data and composer output
+/WP/wp-config.php
+/WP/wp-content/uploads/
+/WP/wp-content/debug.log
+/WP/wp-content/upgrade/
+/WP/wp-content/plugins/divingos/vendor/
+
+# Built WordPress packages (php tools/build-wp-zips.php)
+/dist/
+
+# PHP session files
+/storage/sessions/*
+!/storage/sessions/.gitkeep
+
+# Only the divingOS plugin and theme are tracked from the WordPress install
+/WP/*
+!/WP/wp-content/
+/WP/wp-content/*
+!/WP/wp-content/plugins/
+/WP/wp-content/plugins/*
+!/WP/wp-content/plugins/divingos/
+!/WP/wp-content/themes/
+/WP/wp-content/themes/*
+!/WP/wp-content/themes/divingos/

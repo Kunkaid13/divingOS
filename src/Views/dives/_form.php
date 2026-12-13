@@ -205,7 +205,9 @@ $pressureLabel = Units::pressureLabel($system);
     </div>
   </div>
 
-  <?php if (!empty($options['equipment'])): ?>
+  <?php if (!empty($options['equipment']) && !module_on('equipment.inventory')): ?>
+    <?php foreach ($selectedEquipmentIds as $id): ?><input type="hidden" name="equipment_ids[]" value="<?= (int) $id ?>"><?php endforeach; ?>
+  <?php elseif (!empty($options['equipment'])): ?>
     <div class="card">
       <h2 class="mt-0">Equipment used</h2>
       <div class="row">
@@ -219,7 +221,9 @@ $pressureLabel = Units::pressureLabel($system);
     </div>
   <?php endif; ?>
 
-  <?php if (!empty($options['species'])): ?>
+  <?php if (!empty($options['species']) && !module_on('species.tracking')): ?>
+    <?php foreach ($selectedSpeciesIds as $id): ?><input type="hidden" name="species_ids[]" value="<?= (int) $id ?>"><?php endforeach; ?>
+  <?php elseif (!empty($options['species'])): ?>
     <div class="card">
       <h2 class="mt-0">Species seen</h2>
       <div class="row">

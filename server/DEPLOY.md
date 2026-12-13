@@ -155,6 +155,33 @@ to something like `/does-not-exist` — a normal 404 page from the app
 confirms PHP *is* running and it's routing-specific; a blank page either
 way confirms it's a PHP-execution-level issue (1–3 above), not an app bug.
 
+## Updating an already-live site
+
+Steps 1–7 above are for the *first* deploy. Once the site is live with
+real data, **never re-import `divingos_export.sql` again** — it's a
+point-in-time snapshot from when it was generated, and importing it later
+would overwrite every real dive/trip/friend/post with old data. From here
+on, pushing out a code change (new files added to `divingos/` and
+`for-public_html/`, same as before) plus, if there's a new file under
+`divingos/database/migrations/`, running that migration against the live
+database:
+
+- **If your host gives you SSH/Terminal access**: `cd` into `divingos/`
+  and run `php vendor/bin/phinx migrate -e production` (add an
+  `production` environment block to `phinx.php` pointing at the same
+  `.env` credentials if one doesn't already exist).
+- **If not**: open the new migration file, read what it does (every
+  migration in this project has a comment explaining its purpose), and
+  run the equivalent SQL directly in phpMyAdmin's **SQL** tab against the
+  live database. Two migrations are currently pending from this round:
+  `20260828090000_create_social_friends_and_feed_tables.php` (creates
+  `friendships`/`feed_posts`/`feed_post_likes`/`feed_post_comments` —
+  copy its `addColumn`/`addForeignKey` calls into equivalent `CREATE
+  TABLE` SQL, or just run it via Phinx if you have shell access) and
+  `20260829090000_backfill_email_verified_at.php` (one line: `UPDATE
+  users SET email_verified_at = created_at WHERE email_verified_at IS
+  NULL` — safe to run directly in phpMyAdmin, no shell needed).
+
 ## What's in each folder
 
 **`for-public_html/`** (contents → `public_html/`):

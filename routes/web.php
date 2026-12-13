@@ -11,6 +11,8 @@ use DivingOS\Controllers\Web\DiveController;
 use DivingOS\Controllers\Web\DiveImportController;
 use DivingOS\Controllers\Web\DiveSiteController;
 use DivingOS\Controllers\Web\EquipmentController;
+use DivingOS\Controllers\Web\FeedController;
+use DivingOS\Controllers\Web\FriendController;
 use DivingOS\Controllers\Web\GoalController;
 use DivingOS\Controllers\Web\HomeController;
 use DivingOS\Controllers\Web\JournalController;
@@ -41,6 +43,7 @@ return function (Router $router): void {
     $router->get('/reset-password', [AuthController::class, 'showResetPassword']);
     $router->post('/reset-password', [AuthController::class, 'resetPassword']);
     $router->get('/verify-email', [AuthController::class, 'verifyEmail']);
+    $router->post('/resend-verification', [AuthController::class, 'resendVerification']);
 
     $router->get('/profile', [ProfileController::class, 'show'], [RequireAuth::class]);
     $router->post('/profile', [ProfileController::class, 'update'], [RequireAuth::class]);
@@ -80,8 +83,9 @@ return function (Router $router): void {
     $mediaModule = [[RequireModule::class, 'media.storage']];
     $router->get('/media', [MediaController::class, 'index'], $mediaModule);
     $router->post('/media', [MediaController::class, 'store'], $mediaModule);
-    $router->get('/media/{id}/file', [MediaController::class, 'file'], $mediaModule);
-    $router->get('/media/{id}/thumb', [MediaController::class, 'thumb'], $mediaModule);
+    // Files/thumbs stay reachable when Media is off: other modules (dives, trips, species) show photos through them.
+    $router->get('/media/{id}/file', [MediaController::class, 'file'], [RequireAuth::class]);
+    $router->get('/media/{id}/thumb', [MediaController::class, 'thumb'], [RequireAuth::class]);
     $router->post('/media/{id}/delete', [MediaController::class, 'destroy'], $mediaModule);
 
     $equipmentModule = [[RequireModule::class, 'equipment.inventory']];
@@ -188,6 +192,22 @@ return function (Router $router): void {
     $router->post('/bucket-list/{id}/delete', [BucketListController::class, 'destroy'], $bucketModule);
 
     $router->get('/statistics', [StatisticsController::class, 'index'], [[RequireModule::class, 'statistics']]);
+
+    $friendsModule = [[RequireModule::class, 'social.friends']];
+    $router->get('/friends', [FriendController::class, 'index'], $friendsModule);
+    $router->post('/friends/request', [FriendController::class, 'request'], $friendsModule);
+    $router->post('/friends/{id}/accept', [FriendController::class, 'accept'], $friendsModule);
+    $router->post('/friends/{id}/decline', [FriendController::class, 'decline'], $friendsModule);
+    $router->post('/friends/{userId}/remove', [FriendController::class, 'remove'], $friendsModule);
+
+    $feedModule = [[RequireModule::class, 'social.feed']];
+    $router->get('/feed', [FeedController::class, 'index'], $feedModule);
+    $router->post('/feed', [FeedController::class, 'store'], $feedModule);
+    $router->post('/feed/share', [FeedController::class, 'share'], $feedModule);
+    $router->post('/feed/{id}/like', [FeedController::class, 'like'], $feedModule);
+    $router->post('/feed/{id}/comment', [FeedController::class, 'comment'], $feedModule);
+    $router->post('/feed/{id}/comments/{commentId}/delete', [FeedController::class, 'deleteComment'], $feedModule);
+    $router->post('/feed/{id}/delete', [FeedController::class, 'destroy'], $feedModule);
 
     $router->get('/admin', [AdminController::class, 'dashboard'], [RequirePlatformAdmin::class]);
     $router->post('/admin/modules/{key}/toggle', [AdminController::class, 'toggleModule'], [RequirePlatformAdmin::class]);

@@ -1,8 +1,10 @@
 <div class="stack">
-  <div class="row" style="justify-content:space-between;align-items:center;">
-    <h1 class="mt-0">Certifications</h1>
-    <a href="<?= e(app_url('certifications/create')) ?>" class="btn btn-primary">Add certification</a>
+  <div class="page-head">
+    <div><h1><?= icon('award') ?> Certifications</h1><p class="page-sub">Your certifications and where they lead</p></div>
+    <a href="<?= e(app_url('certifications/create')) ?>" class="btn btn-primary"><?= icon('plus') ?> Add certification</a>
   </div>
+
+  <?= \DivingOS\Core\Http\View::render('progress/_tabs', ['active' => 'certifications'], null) ?>
 
   <?php if (!empty($chains)): ?>
     <div class="card">
@@ -32,10 +34,10 @@
               <td><?= e($item['issue_date'] ?? '—') ?></td>
               <td><span class="badge badge-<?= e($item['expiry_status']['badge']) ?>"><?= e($item['expiry_status']['label']) ?></span></td>
               <td>
-                <a href="<?= e(app_url('certifications/' . $item['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a>
+                <a href="<?= e(app_url('certifications/' . $item['id'] . '/edit')) ?>" class="icon-btn" title="Edit" aria-label="Edit"><?= icon('edit') ?></a>
                 <form method="post" action="<?= e(app_url('certifications/' . $item['id'] . '/delete')) ?>" onsubmit="return confirm('Delete this certification?');" style="display:inline;margin:0;">
                   <?= csrf_field() ?>
-                  <button type="submit" class="btn btn-sm btn-secondary" style="color:var(--color-danger);">Delete</button>
+                  <button type="submit" class="icon-btn danger" title="Delete" aria-label="Delete"><?= icon('trash') ?></button>
                 </form>
               </td>
             </tr>

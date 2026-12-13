@@ -4,6 +4,13 @@
     <?php if (!empty($error)): ?>
       <div class="alert alert-error"><?= e($error) ?></div>
     <?php endif; ?>
+    <?php if (!empty($unverified)): ?>
+      <form method="post" action="<?= e(app_url('resend-verification')) ?>" style="margin-bottom: var(--space-3);">
+        <?= csrf_field() ?>
+        <input type="hidden" name="email" value="<?= e($unverifiedEmail ?? '') ?>">
+        <button type="submit" class="btn btn-secondary btn-sm">Resend verification email</button>
+      </form>
+    <?php endif; ?>
     <?php if (($_GET['saved'] ?? '') === '1'): ?>
       <div class="alert alert-success">Password updated. Please log in.</div>
     <?php endif; ?>

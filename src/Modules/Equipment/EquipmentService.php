@@ -24,7 +24,8 @@ final class EquipmentService
         $stmt = Connection::pdo()->prepare(
             'SELECT e.*,
                     (SELECT COUNT(*) FROM dive_equipment de WHERE de.equipment_id = e.id) AS dive_count,
-                    (SELECT em.next_due_date FROM equipment_maintenance em WHERE em.equipment_id = e.id ORDER BY em.service_date DESC, em.id DESC LIMIT 1) AS latest_next_due_date
+                    (SELECT em.next_due_date FROM equipment_maintenance em WHERE em.equipment_id = e.id ORDER BY em.service_date DESC, em.id DESC LIMIT 1) AS latest_next_due_date,
+                    (SELECT MAX(em2.service_date) FROM equipment_maintenance em2 WHERE em2.equipment_id = e.id) AS latest_service_date
              FROM equipment e
              WHERE e.account_id = ?
              ORDER BY e.equipment_type ASC, e.manufacturer ASC'
@@ -50,7 +51,8 @@ final class EquipmentService
         $stmt = Connection::pdo()->prepare(
             'SELECT e.*,
                     (SELECT COUNT(*) FROM dive_equipment de WHERE de.equipment_id = e.id) AS dive_count,
-                    (SELECT em.next_due_date FROM equipment_maintenance em WHERE em.equipment_id = e.id ORDER BY em.service_date DESC, em.id DESC LIMIT 1) AS latest_next_due_date
+                    (SELECT em.next_due_date FROM equipment_maintenance em WHERE em.equipment_id = e.id ORDER BY em.service_date DESC, em.id DESC LIMIT 1) AS latest_next_due_date,
+                    (SELECT MAX(em2.service_date) FROM equipment_maintenance em2 WHERE em2.equipment_id = e.id) AS latest_service_date
              FROM equipment e WHERE e.id = ? AND e.account_id = ?'
         );
         $stmt->execute([$id, $accountId]);

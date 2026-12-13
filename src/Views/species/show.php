@@ -34,7 +34,7 @@ $depthRange = ($species['depth_range_min_m'] !== null || $species['depth_range_m
 
   <div class="card">
     <h2 class="mt-0">Your tracking summary</h2>
-    <div class="row">
+    <div class="stat-row">
       <div class="stat-tile"><div class="value"><?= (int) $species['encounter_count'] ?></div><div class="label">Encounters</div></div>
       <div class="stat-tile"><div class="value"><?= $fmt($species['first_sighting']) ?></div><div class="label">First sighting</div></div>
       <div class="stat-tile"><div class="value"><?= count($diveLocations) ?></div><div class="label">Locations</div></div>
@@ -42,7 +42,7 @@ $depthRange = ($species['depth_range_min_m'] !== null || $species['depth_range_m
     <?php if (!empty($diveLocations)): ?>
       <p style="margin-top:var(--space-3);">
         <strong>Encountered at:</strong>
-        <?php foreach ($diveLocations as $i => $loc): ?><?= $i > 0 ? ', ' : ' ' ?><a href="<?= e(app_url('dive-sites/' . $loc['dive_site_id'])) ?>"><?= e($loc['dive_site_name']) ?></a><?php endforeach; ?>
+        <?php foreach ($diveLocations as $i => $loc): ?><?= $i > 0 ? ', ' : ' ' ?><?= module_link('dive.sites', 'dive-sites/' . $loc['dive_site_id'], (string) $loc['dive_site_name']) ?><?php endforeach; ?>
       </p>
     <?php endif; ?>
   </div>
@@ -110,7 +110,7 @@ $depthRange = ($species['depth_range_min_m'] !== null || $species['depth_range_m
               <td><?= e($enc['encounter_date']) ?></td>
               <td>
                 <?php if ($enc['dive_id']): ?>
-                  <a href="<?= e(app_url('dives/' . $enc['dive_id'])) ?>">Dive #<?= e((string) ($enc['dive_number'] ?? $enc['dive_id'])) ?> — <?= e($enc['dive_dive_site_name']) ?></a>
+                  <?= module_link('dive.logging', 'dives/' . $enc['dive_id'], 'Dive #' . ($enc['dive_number'] ?? $enc['dive_id']) . ' — ' . $enc['dive_dive_site_name']) ?>
                 <?php elseif ($enc['tagged_site_name']): ?>
                   <?= e($enc['tagged_site_name']) ?> <span class="muted">(no dive logged)</span>
                 <?php else: ?>

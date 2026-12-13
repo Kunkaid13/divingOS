@@ -20,6 +20,40 @@ $money = static fn (float $amount) => number_format($amount, 2) . ' ' . e($curre
     </div>
   </div>
 
+  <?php if (!empty($_GET['shared'])): ?>
+    <div class="alert alert-success">Shared to your feed.</div>
+  <?php endif; ?>
+  <?php if (!empty($_GET['share_error'])): ?>
+    <div class="alert alert-error"><?= e($_GET['share_error']) ?></div>
+  <?php endif; ?>
+
+  <details class="card">
+    <summary style="cursor:pointer;font-weight:600;">📣 Share this trip to your feed</summary>
+    <form method="post" action="<?= e(app_url('feed/share')) ?>" style="margin-top: var(--space-2);">
+      <?= csrf_field() ?>
+      <input type="hidden" name="post_type" value="trip">
+      <input type="hidden" name="entity_id" value="<?= (int) $trip['id'] ?>">
+      <input type="hidden" name="redirect_to" value="<?= e(app_url('trips/' . $trip['id'])) ?>">
+      <p class="muted" style="margin-top:0;">Shares the destination, dates, dive count and debrief rating — <strong>never</strong> costs, insurance, or travel document details.</p>
+      <div class="form-group">
+        <label for="caption">Add a caption (optional)</label>
+        <input type="text" id="caption" name="caption" placeholder="How was the trip?">
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label for="visibility">Who can see this</label>
+          <select id="visibility" name="visibility">
+            <option value="public">Public — Global Feed</option>
+            <option value="friends">Friends only</option>
+          </select>
+        </div>
+        <div class="form-group" style="align-self:flex-end;">
+          <button type="submit" class="btn btn-sm btn-primary">Share</button>
+        </div>
+      </div>
+    </form>
+  </details>
+
   <div class="card">
     <h2 class="mt-0">Summary</h2>
     <div class="row">

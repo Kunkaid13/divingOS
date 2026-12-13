@@ -31,7 +31,10 @@ final class RequireModule implements Middleware
         if ($request->accountId === null || !ModuleRegistry::isEnabledForAccount($this->moduleKey, $request->accountId)) {
             return $request->isApi()
                 ? Response::json(['error' => 'Module not available'], 403)
-                : Response::html('This feature is not available for your account.', 403);
+                : Response::view('errors/module-off', [
+                    'title' => 'Not available',
+                    'moduleName' => ModuleRegistry::find($this->moduleKey)['name'] ?? null,
+                ], 'layouts/app', 403);
         }
 
         return null;

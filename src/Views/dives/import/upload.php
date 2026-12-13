@@ -1,6 +1,7 @@
 <div class="stack">
-  <h1 class="mt-0">Import dives</h1>
-  <p class="muted">Bring in your existing dive log from a supported app. Nothing is added to your logbook until you've reviewed what was found — this only reads and stages your file, it doesn't touch your dives yet.</p>
+  <div class="page-head">
+    <div><h1><?= icon('upload') ?> Import dives</h1><p class="page-sub">Bring in your existing dive log from a supported app. Nothing is added to your logbook until you've reviewed what was found — this only reads and stages your file, it doesn't touch your dives yet.</p></div>
+  </div>
 
   <?php if (!empty($error)): ?>
     <div class="alert alert-error"><?= e($error) ?></div>

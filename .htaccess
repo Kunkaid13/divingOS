@@ -1,0 +1,11 @@
+# This whole folder lives under XAMPP's htdocs, so without this Apache
+# would happily serve src/, config/, vendor/, .env, etc. directly. Only
+# public/ (the front controller + static assets) should ever be reachable.
+# See scuba_diving_platform_developer_brief.md §25 "Secure file access".
+RewriteEngine On
+RewriteCond %{REQUEST_URI} !^/divingOS/public/
+# WordPress install (divingOS plugin + theme) — WP protects its own files.
+RewriteCond %{REQUEST_URI} !^/divingOS/WP/
+RewriteRule ^ - [F]
+
+Options -Indexes

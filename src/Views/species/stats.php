@@ -1,8 +1,10 @@
 <div class="stack">
-  <h1 class="mt-0">Species Stats</h1>
+  <div class="page-head">
+    <div><h1><?= icon('chart') ?> Species Stats</h1><p class="page-sub">What you see most, and what you have seen only once</p></div>
+  </div>
 
   <div class="card">
-    <div class="row">
+    <div class="stat-row">
       <div class="stat-tile"><div class="value"><?= (int) $stats['total_seen'] ?> / <?= (int) $stats['total_catalogue'] ?></div><div class="label">Species seen</div></div>
       <div class="stat-tile"><div class="value"><?= (int) $stats['total_wanted'] ?></div><div class="label">Wanted</div></div>
       <div class="stat-tile"><div class="value"><?= e((string) $stats['percent_complete']) ?>%</div><div class="label">Catalogue complete</div></div>
@@ -89,7 +91,7 @@
         <div class="table-scroll">
       <table><tbody>
           <?php foreach ($stats['by_trip'] as $row): ?>
-            <tr><td><a href="<?= e(app_url('trips/' . $row['trip_id'])) ?>"><?= e($row['trip_name']) ?></a></td><td><?= (int) $row['species_count'] ?> species</td></tr>
+            <tr><td><?= module_link('trip.planning', 'trips/' . $row['trip_id'], (string) $row['trip_name']) ?></td><td><?= (int) $row['species_count'] ?> species</td></tr>
           <?php endforeach; ?>
         </tbody></table>
       </div>

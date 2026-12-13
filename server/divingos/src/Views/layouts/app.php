@@ -35,6 +35,7 @@ $user = CurrentRequest::user();
               'Gear' => ['equipment' => 'Equipment', 'maintenance' => 'Maintenance'],
               'Journal' => ['journal' => 'Journal', 'media' => 'Media'],
               'Progress' => ['certifications' => 'Certifications', 'goals' => 'Goals', 'statistics' => 'Statistics'],
+              'Social' => ['feed' => 'Feed', 'friends' => 'Friends'],
           ];
           ?>
           <?php foreach ($navGroups as $groupLabel => $links): ?>

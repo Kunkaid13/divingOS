@@ -24,4 +24,19 @@ return [
         // "swappable placeholder" plan.
         'provider' => Env::get('TIDE_PROVIDER', 'null'),
     ],
+    'mail' => [
+        // 'log' (default, dev) writes to storage/logs/mail.log instead of
+        // sending; 'smtp' sends for real via Core\Mail\SmtpMailer — set this
+        // to 'smtp' in production once a real mailbox's credentials below
+        // are filled in.
+        'driver' => Env::get('MAIL_DRIVER', 'log'),
+        'host' => Env::get('MAIL_HOST', ''),
+        'port' => (int) Env::get('MAIL_PORT', 587),
+        // 'tls' | 'ssl' | '' (no encryption — don't use over the public internet)
+        'encryption' => Env::get('MAIL_ENCRYPTION', 'tls'),
+        'username' => Env::get('MAIL_USERNAME', ''),
+        'password' => Env::get('MAIL_PASSWORD', ''),
+        'from_address' => Env::get('MAIL_FROM_ADDRESS', 'noreply@localhost'),
+        'from_name' => Env::get('MAIL_FROM_NAME', 'divingOS'),
+    ],
 ];

@@ -8,6 +8,7 @@
       'values' => $values,
       'system' => $system,
       'siteTypes' => $siteTypes,
+      'waterBodyTypes' => $waterBodyTypes,
       'formAction' => app_url('dive-sites'),
       'submitLabel' => 'Save site',
   ], null) ?>

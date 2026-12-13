@@ -2,7 +2,7 @@
 
   <section id="overview">
     <h1 class="mt-0">Overview</h1>
-    <div class="row">
+    <div class="stat-row">
       <div class="stat-tile"><div class="value"><?= (int) $userCount ?></div><div class="label">Users</div></div>
       <div class="stat-tile"><div class="value"><?= (int) $accountCount ?></div><div class="label">Accounts</div></div>
       <div class="stat-tile">

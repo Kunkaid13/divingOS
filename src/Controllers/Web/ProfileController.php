@@ -16,8 +16,17 @@ final class ProfileController
 
     public function show(Request $request): Response
     {
+        $pdo = \DivingOS\Core\Database\Connection::pdo();
+        $stmt = $pdo->prepare('SELECT agency, name FROM certifications WHERE account_id = ? ORDER BY issue_date IS NULL, issue_date DESC, id DESC LIMIT 1');
+        $stmt->execute([(int) $request->accountId]);
+        $latestCert = $stmt->fetch() ?: null;
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM dives WHERE account_id = ?');
+        $stmt->execute([(int) $request->accountId]);
+
         return Response::view('profile/show', [
             'title' => 'Profile & settings',
+            'latestCert' => $latestCert,
+            'diveCount' => (int) $stmt->fetchColumn(),
             'user' => $request->user,
             'timezones' => self::TIMEZONES,
             'currencies' => self::CURRENCIES,

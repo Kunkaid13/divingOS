@@ -21,9 +21,35 @@ final class TripController
 {
     public function index(Request $request): Response
     {
+        $accountId = (int) $request->accountId;
+        $trips = TripService::listForAccount($accountId);
+
+        $covers = [];
+        foreach ($trips as $trip) {
+            $hero = \DivingOS\Modules\Trips\TripAlbumService::heroImage((int) $trip['id'], $accountId);
+            $covers[(int) $trip['id']] = $hero ? (int) $hero['id'] : null;
+        }
+
+        // The trip previewed on the right: ?trip=<id>, else the next one coming up, else the newest.
+        $selectedId = (int) $request->query('trip', 0);
+        $selected = null;
+        foreach ($trips as $trip) {
+            if ((int) $trip['id'] === $selectedId) {
+                $selected = $trip;
+            }
+        }
+        if ($selected === null) {
+            $upcoming = array_filter($trips, static fn ($t) => $t['status'] !== 'Cancelled' && ($t['end_date'] === null || $t['end_date'] >= date('Y-m-d')));
+            usort($upcoming, static fn ($a, $b) => strcmp((string) ($a['start_date'] ?? '9999'), (string) ($b['start_date'] ?? '9999')));
+            $selected = $upcoming[0] ?? ($trips[0] ?? null);
+        }
+
         return Response::view('trips/index', [
             'title' => 'Trips',
-            'trips' => TripService::listForAccount((int) $request->accountId),
+            'trips' => $trips,
+            'covers' => $covers,
+            'selected' => $selected,
+            'selectedProgress' => $selected ? TripService::planningProgress((int) $selected['id']) : null,
         ]);
     }
 

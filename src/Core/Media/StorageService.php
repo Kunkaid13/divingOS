@@ -20,7 +20,7 @@ final class StorageService
 
     public function __construct()
     {
-        $adapter = new LocalFilesystemAdapter(dirname(__DIR__, 3) . '/storage/media');
+        $adapter = new LocalFilesystemAdapter(storage_path('media'));
         $this->filesystem = new Filesystem($adapter);
     }
 

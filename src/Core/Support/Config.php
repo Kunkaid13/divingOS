@@ -28,6 +28,23 @@ final class Config
         self::$loaded = true;
     }
 
+    /**
+     * Runtime override (dot-notation), used when the app is hosted inside
+     * another platform (e.g. the WordPress plugin) that supplies its own
+     * URLs/DB credentials/paths instead of a .env file.
+     */
+    public static function set(string $key, mixed $value): void
+    {
+        $ref = &self::$items;
+        foreach (explode('.', $key) as $segment) {
+            if (!isset($ref[$segment]) || !is_array($ref[$segment])) {
+                $ref[$segment] = [];
+            }
+            $ref = &$ref[$segment];
+        }
+        $ref = $value;
+    }
+
     public static function get(string $key, mixed $default = null): mixed
     {
         $segments = explode('.', $key);

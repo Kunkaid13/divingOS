@@ -11,12 +11,12 @@ $reading = static fn ($value, string $suffix = '') => $value === null || $value 
       <h1 class="mt-0">
         Dive <?= $dive['dive_number'] !== null ? '#' . e((string) $dive['dive_number']) : '' ?> —
         <?php if (!empty($dive['dive_site_id'])): ?>
-          <a href="<?= e(app_url('dive-sites/' . $dive['dive_site_id'])) ?>"><?= e($dive['dive_site_name']) ?></a>
+          <?= module_link('dive.sites', 'dive-sites/' . $dive['dive_site_id'], (string) $dive['dive_site_name']) ?>
         <?php else: ?>
           <?= e($dive['dive_site_name']) ?>
         <?php endif; ?>
       </h1>
-      <?php if ($trip): ?>
+      <?php if ($trip && module_on('trip.planning')): ?>
         <p class="muted" style="margin:0;">Part of <a href="<?= e(app_url('trips/' . $trip['id'])) ?>"><?= e($trip['name']) ?></a></p>
       <?php endif; ?>
     </div>
@@ -28,6 +28,42 @@ $reading = static fn ($value, string $suffix = '') => $value === null || $value 
       </form>
     </div>
   </div>
+
+  <?php if (!empty($_GET['shared'])): ?>
+    <div class="alert alert-success">Shared to your feed.</div>
+  <?php endif; ?>
+  <?php if (!empty($_GET['share_error'])): ?>
+    <div class="alert alert-error"><?= e($_GET['share_error']) ?></div>
+  <?php endif; ?>
+
+<?php if (module_on('social.feed')): ?>
+  <details class="card">
+    <summary style="cursor:pointer;font-weight:600;">📣 Share this dive to your feed</summary>
+    <form method="post" action="<?= e(app_url('feed/share')) ?>" style="margin-top: var(--space-2);">
+      <?= csrf_field() ?>
+      <input type="hidden" name="post_type" value="dive">
+      <input type="hidden" name="entity_id" value="<?= (int) $dive['id'] ?>">
+      <input type="hidden" name="redirect_to" value="<?= e(app_url('dives/' . $dive['id'])) ?>">
+      <p class="muted" style="margin-top:0;">Shares the site, date, depth/duration, conditions, species seen and buddy — nothing else.</p>
+      <div class="form-group">
+        <label for="caption">Add a caption (optional)</label>
+        <input type="text" id="caption" name="caption" placeholder="What made this dive great?">
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label for="visibility">Who can see this</label>
+          <select id="visibility" name="visibility">
+            <option value="public">Public — Global Feed</option>
+            <option value="friends">Friends only</option>
+          </select>
+        </div>
+        <div class="form-group" style="align-self:flex-end;">
+          <button type="submit" class="btn btn-sm btn-primary">Share</button>
+        </div>
+      </div>
+    </form>
+  </details>
+  <?php endif; ?>
 
   <div class="card">
     <h2 class="mt-0">Basic information</h2>
@@ -77,7 +113,7 @@ $reading = static fn ($value, string $suffix = '') => $value === null || $value 
     </div>
   <?php endif; ?>
 
-  <?php if (!empty($equipmentUsed)): ?>
+  <?php if (!empty($equipmentUsed) && module_on('equipment.inventory')): ?>
     <div class="card">
       <h2 class="mt-0">Equipment used</h2>
       <ul>
@@ -88,7 +124,7 @@ $reading = static fn ($value, string $suffix = '') => $value === null || $value 
     </div>
   <?php endif; ?>
 
-  <?php if (!empty($speciesSeen)): ?>
+  <?php if (!empty($speciesSeen) && module_on('species.tracking')): ?>
     <div class="card">
       <h2 class="mt-0">Species seen</h2>
       <ul>
@@ -99,6 +135,7 @@ $reading = static fn ($value, string $suffix = '') => $value === null || $value 
     </div>
   <?php endif; ?>
 
+  <?php if (module_on('journal')): ?>
   <div class="card">
     <div class="row" style="justify-content:space-between;align-items:center;">
       <h2 class="mt-0">Journal entries</h2>
@@ -114,13 +151,16 @@ $reading = static fn ($value, string $suffix = '') => $value === null || $value 
       </ul>
     <?php endif; ?>
   </div>
+  <?php endif; ?>
 
+  <?php if (module_on('media.storage')): ?>
   <div class="card">
     <h2 class="mt-0">Photos &amp; videos</h2>
     <?php $redirectTo = 'dives/' . $dive['id']; ?>
     <?= View::render('media/_upload_form', ['redirectTo' => $redirectTo, 'entityType' => 'dive', 'entityId' => $dive['id']], null) ?>
     <?= View::render('media/_grid', ['items' => $media, 'redirectTo' => $redirectTo], null) ?>
   </div>
+  <?php endif; ?>
 
   <div class="card">
     <h2 class="mt-0">Sign-off</h2>

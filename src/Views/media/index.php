@@ -1,7 +1,7 @@
 <?php use DivingOS\Core\Http\View; ?>
 <div class="stack">
-  <div class="row" style="justify-content:space-between;align-items:center;">
-    <h1 class="mt-0">Media Library</h1>
+  <div class="page-head">
+    <div><h1><?= icon('camera') ?> Media Library</h1><p class="page-sub">Your photos, videos and documents</p></div>
     <span class="muted"><?= number_format($usedBytes / 1048576, 1) ?> MB used</span>
   </div>
 

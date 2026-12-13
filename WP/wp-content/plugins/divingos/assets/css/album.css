@@ -1,0 +1,558 @@
+/*
+ * Trip Album (albem_spec.md) — a distinct "expedition journal" visual
+ * treatment layered on top of base.css's shared tokens (color/font/radius
+ * variables), not a replacement for them. Deliberately avoids the app's
+ * dashboard chrome (cards-in-a-grid, boxed stat tiles) in favor of an
+ * editorial magazine/field-notebook feel per the spec's design direction.
+ * Print rules for this stylesheet are added in the Printing phase.
+ */
+
+.album-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.album-topbar a {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.album-topbar a:hover { color: var(--color-primary); }
+
+.album-topbar .album-topbar-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-text);
+  font-size: 1rem;
+  text-align: center;
+  flex: 1;
+}
+
+.album {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-6);
+}
+
+/* --- Cover ------------------------------------------------------- */
+
+.album-cover {
+  position: relative;
+  margin: 0 calc(-1 * var(--space-4)) var(--space-6);
+  padding: var(--space-6) var(--space-4);
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-3);
+  color: #f4fbfc;
+  background: linear-gradient(180deg, rgba(6, 22, 30, 0.55), rgba(6, 22, 30, 0.82)), var(--color-primary);
+  background-size: cover;
+  background-position: center;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.album-cover .eyebrow {
+  font-family: var(--font-mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.album-cover h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.album-cover .cover-subline {
+  font-size: 1.05rem;
+  opacity: 0.9;
+}
+
+.album-cover .cover-quest {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.15rem;
+  max-width: 32rem;
+  opacity: 0.95;
+}
+
+.album-cover .cover-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid rgba(244, 251, 252, 0.25);
+}
+
+.album-cover .cover-stats .stat { text-align: center; }
+.album-cover .cover-stats .stat .value {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.album-cover .cover-stats .stat .label {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.album-cover .cover-diver {
+  margin-top: var(--space-2);
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.album-cover .cover-status {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+/* --- Sections ------------------------------------------------------ */
+
+.album-section {
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.album-section:last-child { border-bottom: none; }
+
+.album-section .section-number {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  margin-bottom: var(--space-1);
+}
+
+.album-section h2 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  margin: 0 0 var(--space-3);
+}
+
+.album-prose {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--color-text);
+  max-width: 60ch;
+}
+.album-prose + .album-prose { margin-top: var(--space-2); }
+.album-prose .prose-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
+.album-stat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.album-stat-strip .stat {
+  flex: 1 1 120px;
+  padding: var(--space-3) var(--space-2);
+  border-right: 1px solid var(--color-border);
+}
+.album-stat-strip .stat:last-child { border-right: none; }
+
+.album-stat-strip .stat .value {
+  font-family: var(--font-mono);
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary);
+}
+.album-stat-strip .stat .label {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+}
+
+.album-empty {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--color-text-muted);
+  padding: var(--space-3) 0;
+}
+
+/* --- Chips (marine life, equipment, requirements) --------------------- */
+
+.chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-2); }
+.chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  border: 1px solid var(--color-border);
+}
+.chip.chip-accent { background: var(--color-accent-light); color: var(--color-accent); }
+
+/* --- Simple CSS-only bar chart (no charting library) ------------------- */
+
+.album-bar-chart { margin-top: var(--space-3); }
+.album-bar-chart .bar-row {
+  display: grid;
+  grid-template-columns: 10rem 1fr 2.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 0;
+  font-size: 0.85rem;
+}
+.album-bar-chart .bar-label { color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.album-bar-chart .bar-track { background: var(--color-surface-alt); border-radius: 999px; height: 10px; overflow: hidden; }
+.album-bar-chart .bar-fill { background: var(--horizon-gradient); height: 100%; border-radius: 999px; }
+.album-bar-chart .bar-value { font-family: var(--font-mono); text-align: right; color: var(--color-text-muted); }
+
+/* --- Dive Log cards ---------------------------------------------------- */
+
+.dive-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+  background: var(--color-surface-alt);
+}
+.dive-card .dive-card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.dive-card .dive-number {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.08em;
+}
+.dive-card h3 {
+  font-family: var(--font-display);
+  margin: 2px 0 0;
+  font-size: 1.3rem;
+}
+.dive-card .dive-headline-stats {
+  display: flex;
+  gap: var(--space-4);
+  text-align: right;
+}
+.dive-card .dive-headline-stats .value {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+.dive-card .dive-headline-stats .label { font-size: 0.7rem; color: var(--color-text-muted); text-transform: uppercase; }
+
+.dive-card .dive-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  font-size: 0.85rem;
+  margin-bottom: var(--space-2);
+}
+.dive-card .dive-meta-grid .meta-label { color: var(--color-text-muted); font-size: 0.7rem; text-transform: uppercase; display: block; }
+.dive-card .dive-meta-grid .meta-value { font-family: var(--font-mono); }
+
+.dive-card .dive-story {
+  margin-top: var(--space-3);
+  font-style: italic;
+  color: var(--color-text);
+  line-height: 1.6;
+}
+
+.dive-card .dive-signatures { display: flex; gap: var(--space-3); margin-top: var(--space-2); flex-wrap: wrap; }
+.dive-card .dive-signature img { height: 40px; border-bottom: 1px solid var(--color-border); }
+.dive-card .dive-signature .sig-name { font-family: var(--font-display); font-style: italic; font-size: 0.85rem; }
+
+.dive-card .dive-media-strip { display: flex; gap: 6px; margin-top: var(--space-2); flex-wrap: wrap; }
+.dive-card .dive-media-strip img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius-sm); }
+
+/* --- Dive Site Atlas ---------------------------------------------------- */
+
+.site-card {
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-3) 0;
+}
+.site-card h3 { font-family: var(--font-display); margin: 0 0 4px; font-size: 1.2rem; }
+.site-card .site-meta { font-size: 0.85rem; color: var(--color-text-muted); }
+.site-card .site-notes { font-size: 0.9rem; line-height: 1.6; margin-top: var(--space-2); }
+.site-card .field-notes {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--color-accent);
+  background: var(--color-accent-light);
+  font-size: 0.85rem;
+}
+.site-card .field-notes .prose-label { color: var(--color-accent); }
+
+/* --- Marine Life Journal ------------------------------------------------ */
+
+.species-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.species-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.species-card .species-photo {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  display: block;
+  background: var(--color-surface-alt);
+}
+.species-card .species-photo-placeholder {
+  width: 100%;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-size: 1.6rem;
+}
+.species-card .species-body { padding: var(--space-2); }
+.species-card h4 { font-family: var(--font-display); margin: 0 0 2px; font-size: 1rem; }
+.species-card .species-sci { font-style: italic; color: var(--color-text-muted); font-size: 0.75rem; }
+.species-card .species-badges { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
+.species-card .species-badge {
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.species-card .species-badge.new { background: var(--color-success-bg); color: var(--color-success); }
+.species-card .species-badge.rare { background: var(--color-accent-light); color: var(--color-accent); }
+.species-card .species-badge.target { background: var(--color-primary-light); color: var(--color-primary); }
+.species-card .species-count { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-muted); }
+.species-card .species-notes { font-size: 0.8rem; margin-top: 4px; color: var(--color-text); }
+
+/* --- Quest ---------------------------------------------------------- */
+
+.quest-card {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: #f4fbfc;
+}
+.quest-card .quest-primary {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.2rem;
+  margin: 0 0 var(--space-2);
+}
+.quest-objectives { list-style: none; padding: 0; margin: var(--space-2) 0; }
+.quest-objectives li { padding: 3px 0; font-size: 0.95rem; }
+.quest-objectives .quest-check { font-family: var(--font-mono); margin-right: 8px; }
+.quest-objectives li.done { opacity: 0.75; text-decoration: line-through; }
+
+.quest-rewards {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid rgba(244, 251, 252, 0.25);
+  flex-wrap: wrap;
+}
+.quest-rewards .reward { font-family: var(--font-mono); font-size: 0.9rem; }
+
+/* --- Destination Decision ------------------------------------------- */
+
+.destination-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
+.destination-option {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.85rem;
+}
+.destination-option.is-selected { border-color: var(--color-primary); background: var(--color-primary-light); }
+.destination-option h4 { font-family: var(--font-display); margin: 0 0 4px; font-size: 1rem; }
+.destination-option .rating-row { display: flex; justify-content: space-between; color: var(--color-text-muted); }
+.destination-option .rating-row .value { font-family: var(--font-mono); color: var(--color-text); }
+
+/* --- Planning Timeline ------------------------------------------------ */
+
+.timeline { list-style: none; padding: 0; margin: var(--space-3) 0; border-left: 2px solid var(--color-border); }
+.timeline li { position: relative; padding: 4px 0 4px var(--space-3); font-size: 0.9rem; }
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+.timeline .timeline-date { font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-text-muted); display: block; }
+
+.section-progress-row { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 4px 0; border-bottom: 1px solid var(--color-border); }
+.section-progress-row .value { font-family: var(--font-mono); color: var(--color-text-muted); }
+
+/* --- Journey, Loadout, Conditions, Gallery ----------------------------- */
+
+.journey-bookends {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-2);
+}
+.journey-dive-dates { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-2) 0; }
+.journey-dive-dates .dot {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.loadout-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.loadout-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  min-width: 140px;
+  font-size: 0.85rem;
+}
+.loadout-item .loadout-type { font-size: 0.7rem; text-transform: uppercase; color: var(--color-text-muted); letter-spacing: 0.05em; }
+.loadout-item .loadout-name { font-family: var(--font-display); }
+
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-top: var(--space-2); }
+.gallery-grid img { width: 100%; height: 140px; object-fit: cover; border-radius: var(--radius-sm); }
+.gallery-group-label { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-muted); margin: var(--space-3) 0 4px; }
+
+/* --- Safety, Debrief, Next Horizon -------------------------------------- */
+
+.safety-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.safety-item {
+  font-size: 0.85rem;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+.safety-item .safety-label { display: block; font-size: 0.65rem; text-transform: uppercase; color: var(--color-text-muted); letter-spacing: 0.04em; }
+
+.debrief-rating { font-size: 1.4rem; letter-spacing: 2px; color: var(--color-accent); }
+
+.next-horizon {
+  margin: var(--space-6) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: #f4fbfc;
+  background: linear-gradient(160deg, var(--color-primary), #04222d);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.next-horizon .eyebrow { font-family: var(--font-mono); letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.75rem; opacity: 0.8; }
+.next-horizon h2 { font-family: var(--font-display); font-size: clamp(1.6rem, 4vw, 2.4rem); margin: var(--space-2) 0; color: #f4fbfc; }
+.next-horizon .horizon-sub { opacity: 0.85; margin-bottom: var(--space-3); }
+.next-horizon a.horizon-link {
+  display: inline-block;
+  margin-top: var(--space-2);
+  padding: 10px 24px;
+  border: 1px solid rgba(244, 251, 252, 0.4);
+  border-radius: 999px;
+  color: #f4fbfc;
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+/* --- Privacy toggles (§31 AlbumPrivacySettings) ------------------------- */
+
+.privacy-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.privacy-toggles label { font-weight: 400; cursor: pointer; }
+
+/* --- Print (§7/§8/§34/§35) ----------------------------------------------
+ * Real page numbers via CSS (@page margin boxes) are omitted deliberately:
+ * Chrome — the majority print engine — doesn't implement the CSS GCPM
+ * margin-box `content` needed to render them, so shipping that rule would
+ * silently not work for most viewers rather than genuinely provide page
+ * numbers. Browser print dialogs already offer their own page-number
+ * option (header/footer), which is the honest way to get numbered pages
+ * today without a heavier PDF-generation dependency this spec explicitly
+ * says not to add unless browser printing proves insufficient.
+ */
+@media print {
+  @page { size: A4; margin: 1.6cm; }
+
+  .screen-only { display: none !important; }
+  body { background: #fff; }
+
+  .album-cover { break-after: page; page-break-after: always; min-height: auto; padding: 3cm 0 1.5cm; border-radius: 0; }
+  .album-section { break-inside: auto; }
+  .album-section h2 { break-after: avoid; page-break-after: avoid; }
+  .dive-card, .species-card, .site-card, .destination-option, .loadout-item, .quest-card { break-inside: avoid; page-break-inside: avoid; }
+  .next-horizon { break-before: page; page-break-before: always; border-radius: 0; }
+
+  .table-scroll { overflow: visible; }
+  table { font-size: 0.78rem; }
+
+  a { color: inherit; text-decoration: none; }
+  .gallery-grid img, .species-photo, .dive-media-strip img { break-inside: avoid; }
+}
+
+.album-more-soon {
+  text-align: center;
+  padding: var(--space-4) 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

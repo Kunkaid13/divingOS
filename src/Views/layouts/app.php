@@ -12,13 +12,13 @@ $user = CurrentRequest::user();
   <title><?= isset($title) ? e($title) . ' — divingOS' : 'divingOS' ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;600&family=Caveat:wght@600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Caveat:wght@600&display=swap">
   <link rel="stylesheet" href="<?= e(asset('css/base.css')) ?>">
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <a class="brand" href="<?= e(app_url()) ?>"><span>diving</span>OS</a>
+      <a class="brand" href="<?= e(app_url()) ?>"><?= brand_mark() ?><span class="brand-name"><span>diving</span>OS</span></a>
       <?php if ($user): ?>
         <button type="button" class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">
           <span></span><span></span><span></span>
@@ -28,14 +28,15 @@ $user = CurrentRequest::user();
         <?php if ($user): ?>
           <?php
           // label => [nav_url_segment => label, ...]
-          $navGroups = [
+          $navGroups = filter_nav_groups([
               'Dive' => ['dives' => 'Dive Log', 'dive-sites' => 'Dive Sites', 'maps' => 'Map', 'dives/import' => 'Import'],
               'Plan' => ['trips' => 'Trips'],
               'Explore' => ['species' => 'Species', 'bucket-list' => 'Bucket List'],
               'Gear' => ['equipment' => 'Equipment', 'maintenance' => 'Maintenance'],
               'Journal' => ['journal' => 'Journal', 'media' => 'Media'],
               'Progress' => ['certifications' => 'Certifications', 'goals' => 'Goals', 'statistics' => 'Statistics'],
-          ];
+              'Social' => ['feed' => 'Feed', 'friends' => 'Friends'],
+          ]);
           ?>
           <?php foreach ($navGroups as $groupLabel => $links): ?>
             <li class="nav-group">
@@ -50,8 +51,8 @@ $user = CurrentRequest::user();
             </li>
           <?php endforeach; ?>
           <li class="nav-group align-right">
-            <button type="button" class="nav-group-trigger" aria-haspopup="true" aria-expanded="false">
-              Account <span class="arrow">&#9660;</span>
+            <button type="button" class="nav-group-trigger nav-avatar-trigger" aria-haspopup="true" aria-expanded="false" aria-label="Account">
+              <span class="avatar"><?= e(initials($user['name'] ?? '')) ?></span> <span class="arrow">&#9660;</span>
             </button>
             <div class="nav-dropdown" role="menu">
               <a href="<?= e(app_url('dashboard')) ?>" role="menuitem">Dashboard</a>
@@ -80,7 +81,7 @@ $user = CurrentRequest::user();
   </main>
 
   <footer class="site-footer">
-    <div class="container">divingOS — Stage 9: Certifications, Goals &amp; Bucket List</div>
+    <div class="container">&copy; <?= date('Y') ?> divingOS — every descent tells a story.</div>
   </footer>
 
   <script src="<?= e(asset('js/app.js')) ?>"></script>

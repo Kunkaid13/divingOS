@@ -1,5 +1,7 @@
 <div class="stack">
-  <h1 class="mt-0">Species Goals</h1>
+  <div class="page-head">
+    <div><h1><?= icon('target') ?> Species Goals</h1><p class="page-sub">Creatures you want to find</p></div>
+  </div>
   <?php if (!empty($_GET['goal_error'])): ?>
     <div class="alert alert-error"><?= e($_GET['goal_error']) ?></div>
   <?php endif; ?>

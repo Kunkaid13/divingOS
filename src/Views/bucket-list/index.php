@@ -3,14 +3,17 @@ $statusLabels = ['not_started' => 'Not started', 'planned' => 'Planned', 'done' 
 $statusBadges = ['not_started' => 'disabled', 'planned' => 'planned', 'done' => 'active'];
 ?>
 <div class="stack">
-  <h1 class="mt-0">Bucket List</h1>
-  <p class="muted">Aspirational diving experiences — places, wrecks, skills, certifications you want to do someday. Mark them done when you get there.</p>
+  <div class="page-head">
+    <div><h1><?= icon('star') ?> Bucket List</h1><p class="page-sub">Aspirational diving experiences — places, wrecks, skills, certifications you want to do someday. Mark them done when you get there.</p></div>
+  </div>
+
+  <?= \DivingOS\Core\Http\View::render('progress/_tabs', ['active' => 'bucket-list'], null) ?>
 
   <?php if (!empty($_GET['item_error'])): ?>
     <div class="alert alert-error"><?= e($_GET['item_error']) ?></div>
   <?php endif; ?>
 
-  <div class="row">
+  <div class="stat-row">
     <div class="stat-tile"><div class="value"><?= (int) $statusCounts['not_started'] ?></div><div class="label">Not started</div></div>
     <div class="stat-tile"><div class="value"><?= (int) $statusCounts['planned'] ?></div><div class="label">Planned</div></div>
     <div class="stat-tile"><div class="value"><?= (int) $statusCounts['done'] ?></div><div class="label">Done</div></div>
@@ -39,7 +42,7 @@ $statusBadges = ['not_started' => 'disabled', 'planned' => 'planned', 'done' => 
               <td><?= e($item['priority']) ?></td>
               <td><span class="badge badge-<?= e($statusBadges[$item['status']]) ?>"><?= e($statusLabels[$item['status']]) ?></span></td>
               <td>
-                <a href="<?= e(app_url('bucket-list/' . $item['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a>
+                <a href="<?= e(app_url('bucket-list/' . $item['id'] . '/edit')) ?>" class="icon-btn" title="Edit" aria-label="Edit"><?= icon('edit') ?></a>
                 <?php if ($item['status'] !== 'done'): ?>
                   <form method="post" action="<?= e(app_url('bucket-list/' . $item['id'] . '/done')) ?>" style="display:inline;margin:0;">
                     <?= csrf_field() ?>

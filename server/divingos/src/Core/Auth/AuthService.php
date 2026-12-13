@@ -65,7 +65,8 @@ final class AuthService
         return self::findUser($userId);
     }
 
-    public static function sendEmailVerification(int $userId, string $email): void
+    /** @return string the plaintext token (also emailed) — returned so callers/tests can act on it without re-deriving it from the stored hash. */
+    public static function sendEmailVerification(int $userId, string $email): string
     {
         $token = bin2hex(random_bytes(32));
         $pdo = Connection::pdo();
@@ -80,6 +81,29 @@ final class AuthService
             'Verify your divingOS email',
             "Welcome to divingOS! Verify your email by visiting:\n{$link}\n\nThis link expires in 24 hours."
         );
+
+        return $token;
+    }
+
+    /**
+     * Re-sends a verification email for an already-registered, not-yet-
+     * verified account. Silently no-ops for an unknown email or an already-
+     * verified one — same "don't reveal whether the address exists/its
+     * state" precedent as requestPasswordReset() below.
+     */
+    public static function resendVerification(string $email): void
+    {
+        $email = strtolower(trim($email));
+        $pdo = Connection::pdo();
+        $stmt = $pdo->prepare('SELECT id, email_verified_at FROM users WHERE email = ?');
+        $stmt->execute([$email]);
+        $user = $stmt->fetch();
+
+        if ($user === false || $user['email_verified_at'] !== null) {
+            return;
+        }
+
+        self::sendEmailVerification((int) $user['id'], $email);
     }
 
     public static function verifyEmailToken(string $token): void
@@ -116,6 +140,9 @@ final class AuthService
         }
         if ($user['status'] !== 'active') {
             throw new AuthException('This account is not active.');
+        }
+        if ($user['email_verified_at'] === null) {
+            throw new UnverifiedEmailException('Please verify your email before logging in.');
         }
 
         // Guarded: AuthApiController and CLI/test contexts call login() without

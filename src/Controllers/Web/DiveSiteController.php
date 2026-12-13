@@ -11,6 +11,7 @@ use DivingOS\Core\Modules\ModuleRegistry;
 use DivingOS\Core\Support\Units;
 use DivingOS\Modules\Conditions\ConditionsService;
 use DivingOS\Modules\DiveSites\DiveSiteService;
+use DivingOS\Services\Maps\MapProvider;
 use DivingOS\Modules\Media\MediaService;
 
 final class DiveSiteController
@@ -20,9 +21,45 @@ final class DiveSiteController
         $accountId = (int) $request->accountId;
         $system = $request->user['measurement_system'];
 
+        $all = DiveSiteService::listForAccount($accountId);
+
+        // Sidebar filters (all optional): country, site type and a depth band on typical depth.
+        $filters = [
+            'country' => trim((string) $request->query('country', '')),
+            'type' => trim((string) $request->query('type', '')),
+            'depth' => (string) $request->query('depth', ''),
+        ];
+        $depthBands = ['shallow' => [null, 12], 'mid' => [12, 30], 'deep' => [30, null]];
+        $sites = array_values(array_filter($all, static function (array $s) use ($filters, $depthBands): bool {
+            if ($filters['country'] !== '' && (string) $s['country'] !== $filters['country']) {
+                return false;
+            }
+            if ($filters['type'] !== '' && (string) $s['site_type'] !== $filters['type']) {
+                return false;
+            }
+            if (isset($depthBands[$filters['depth']])) {
+                [$min, $max] = $depthBands[$filters['depth']];
+                $d = $s['typical_depth_m'] !== null ? (float) $s['typical_depth_m'] : null;
+                if ($d === null || ($min !== null && $d < $min) || ($max !== null && $d >= $max)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
+
+        $provider = MapProvider::current();
+
         return Response::view('dive-sites/index', [
             'title' => 'Dive Sites',
-            'sites' => array_map(static fn (array $s) => DiveSiteService::toDisplay($s, $system), DiveSiteService::listForAccount($accountId)),
+            'sites' => array_map(static fn (array $s) => DiveSiteService::toDisplay($s, $system), $sites),
+            'totalSites' => count($all),
+            'filters' => $filters,
+            'countries' => array_values(array_unique(array_filter(array_map(static fn ($s) => (string) $s['country'], $all)))),
+            'types' => array_values(array_unique(array_filter(array_map(static fn ($s) => (string) $s['site_type'], $all)))),
+            'tileUrlTemplate' => $provider->tileUrlTemplate(),
+            'attribution' => $provider->attribution(),
+            'maxZoom' => $provider->maxZoom(),
         ]);
     }
 

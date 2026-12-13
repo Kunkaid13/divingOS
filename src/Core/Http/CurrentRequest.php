@@ -23,6 +23,11 @@ final class CurrentRequest
         return self::$request?->user;
     }
 
+    public static function accountId(): ?int
+    {
+        return self::$request?->accountId;
+    }
+
     public static function isAuthenticated(): bool
     {
         return self::$request?->user !== null;

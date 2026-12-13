@@ -15,9 +15,21 @@ final class JournalController
 {
     public function index(Request $request): Response
     {
+        $accountId = (int) $request->accountId;
+        $entries = JournalService::listForAccount($accountId);
+
+        // Cover photo per entry: its own first photo, else the first photo of its dive.
+        $own = MediaService::coverImages($accountId, 'journal_entry', array_column($entries, 'id'));
+        $fromDive = MediaService::coverImages($accountId, 'dive', array_filter(array_column($entries, 'dive_id')));
+        $covers = [];
+        foreach ($entries as $entry) {
+            $covers[(int) $entry['id']] = $own[(int) $entry['id']] ?? ($entry['dive_id'] ? ($fromDive[(int) $entry['dive_id']] ?? null) : null);
+        }
+
         return Response::view('journal/index', [
             'title' => 'Journal',
-            'entries' => JournalService::listForAccount((int) $request->accountId),
+            'entries' => $entries,
+            'covers' => $covers,
         ]);
     }
 
@@ -136,7 +148,7 @@ final class JournalController
     public function share(Request $request): Response
     {
         $entry = JournalService::findByShareToken((string) $request->params['token']);
-        if ($entry === null) {
+        if ($entry === null || !\DivingOS\Core\Modules\ModuleRegistry::isActive('journal')) {
             return Response::view('errors/404', [], 'layouts/app', 404);
         }
 

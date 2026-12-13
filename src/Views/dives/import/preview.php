@@ -11,7 +11,7 @@ $fmt = static fn ($value, string $suffix = '') => $value === null || $value === 
   <?php endif; ?>
 
   <div class="card">
-    <div class="row">
+    <div class="stat-row">
       <div class="stat-tile"><div class="value"><?= (int) $preview['dive_count'] ?></div><div class="label">Dives found</div></div>
       <div class="stat-tile"><div class="value"><?= (int) $preview['site_count'] ?></div><div class="label">Dive sites</div></div>
       <div class="stat-tile"><div class="value"><?= (int) $preview['signature_count'] ?></div><div class="label">Signatures found</div></div>

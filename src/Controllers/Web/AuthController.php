@@ -7,6 +7,7 @@ namespace DivingOS\Controllers\Web;
 use DivingOS\Core\Auth\AuthException;
 use DivingOS\Core\Auth\AuthService;
 use DivingOS\Core\Auth\Csrf;
+use DivingOS\Core\Auth\UnverifiedEmailException;
 use DivingOS\Core\Http\Request;
 use DivingOS\Core\Http\Response;
 
@@ -64,13 +65,32 @@ final class AuthController
             return Response::view('auth/login', ['title' => 'Log in', 'error' => 'Your session expired, please try again.', 'redirect' => $redirect]);
         }
 
+        $email = (string) $request->input('email', '');
+
         try {
-            AuthService::login((string) $request->input('email', ''), (string) $request->input('password', ''));
+            AuthService::login($email, (string) $request->input('password', ''));
+        } catch (UnverifiedEmailException $e) {
+            return Response::view('auth/login', [
+                'title' => 'Log in',
+                'error' => $e->getMessage(),
+                'redirect' => $redirect,
+                'unverified' => true,
+                'unverifiedEmail' => $email,
+            ]);
         } catch (AuthException $e) {
             return Response::view('auth/login', ['title' => 'Log in', 'error' => $e->getMessage(), 'redirect' => $redirect]);
         }
 
         return Response::redirect(app_url($redirect !== '' ? $redirect : 'dashboard'));
+    }
+
+    public function resendVerification(Request $request): Response
+    {
+        if (Csrf::verify($request->input('_csrf'))) {
+            AuthService::resendVerification((string) $request->input('email', ''));
+        }
+
+        return Response::view('auth/registered', ['title' => 'Check your email']);
     }
 
     public function logout(Request $request): Response

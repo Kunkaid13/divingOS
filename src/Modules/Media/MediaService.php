@@ -195,6 +195,37 @@ final class MediaService
         return $stmt->fetchAll();
     }
 
+    /**
+     * First uploaded image for each of the given entities, as
+     * [entityId => mediaId], so list pages can show a cover photo per card
+     * with one query. Entities without a photo are simply absent.
+     *
+     * @param int[] $entityIds
+     * @return array<int, int>
+     */
+    public static function coverImages(int $accountId, string $entityType, array $entityIds): array
+    {
+        $entityIds = array_values(array_unique(array_map('intval', $entityIds)));
+        if ($entityIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($entityIds), '?'));
+        $stmt = Connection::pdo()->prepare(
+            "SELECT entity_id, MIN(id) AS media_id FROM media
+             WHERE account_id = ? AND entity_type = ? AND mime_type LIKE 'image/%' AND entity_id IN ($placeholders)
+             GROUP BY entity_id"
+        );
+        $stmt->execute(array_merge([$accountId, $entityType], $entityIds));
+
+        $covers = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $covers[(int) $row['entity_id']] = (int) $row['media_id'];
+        }
+
+        return $covers;
+    }
+
     public static function find(int $id, int $accountId): ?array
     {
         $stmt = Connection::pdo()->prepare('SELECT * FROM media WHERE id = ? AND account_id = ?');

@@ -26,6 +26,7 @@ final class EquipmentController
             'title' => 'Equipment',
             'items' => $items,
             'statusCounts' => EquipmentService::statusCounts($accountId),
+            'covers' => MediaService::coverImages($accountId, 'equipment', array_column($items, 'id')),
             'currency' => $request->user['currency'],
         ]);
     }

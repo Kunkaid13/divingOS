@@ -1,0 +1,198 @@
+/*
+Theme Name: divingOS
+Theme URI: https://github.com/Kunkaid13/divingOS
+Author: divingOS
+Description: The divingOS "Underwater UI" design system as a WordPress theme — dark deep-ocean background with surface light rays, frosted-glass cards, violet accents, Outfit and Inter type. Wraps the divingOS plugin's app pages in the site header/footer and styles posts, pages and blocks to match. Works without the plugin as a plain blog theme.
+Version: 0.3.0
+Requires at least: 6.0
+Requires PHP: 8.0
+License: Proprietary
+Text Domain: divingos
+Tags: blog, custom-logo, custom-menu, featured-images, threaded-comments, wide-blocks
+*/
+
+/* Design tokens, header/nav, cards, buttons, forms and tables come from the
+   divingOS base.css (the plugin's copy when active, else assets/css/base.css).
+   This file only adds what WordPress content needs on top. */
+
+/* ---------- Accessibility ---------- */
+.screen-reader-text {
+  border: 0; clip: rect(1px, 1px, 1px, 1px); clip-path: inset(50%);
+  height: 1px; width: 1px; margin: -1px; overflow: hidden; padding: 0;
+  position: absolute !important; word-wrap: normal !important;
+}
+.skip-link:focus {
+  clip: auto; clip-path: none; height: auto; width: auto; margin: 0;
+  position: fixed !important; top: 8px; left: 8px; z-index: 100000;
+  padding: 10px 16px; background: var(--color-surface); color: var(--color-primary);
+  border-radius: var(--radius-sm); box-shadow: var(--shadow-float);
+}
+
+/* ---------- Header extras ---------- */
+.custom-logo-link { display: inline-flex; align-items: center; }
+.custom-logo { max-height: 40px; width: auto; }
+.nav-links .btn { color: var(--color-primary-contrast); }
+.nav-links .btn:hover { color: var(--color-primary-contrast); }
+.nav-links a[aria-current="page"] { color: var(--color-primary); font-weight: 600; }
+
+/* ---------- Site (non-app) page shell ---------- */
+.site-main { padding-top: var(--space-4); padding-bottom: var(--space-4); }
+.site-main.is-narrow { max-width: 760px; }
+
+.page-header { margin-bottom: var(--space-4); }
+.page-header .archive-description { color: var(--color-text-muted); }
+
+/* ---------- Post cards (blog index / archives) ---------- */
+.post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-3); }
+.post-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.post-card .post-card-thumb { display: block; height: 180px; position: relative; isolation: isolate; }
+.post-card .post-card-thumb img { display: block; width: 100%; height: 180px; object-fit: cover; }
+.post-card .post-card-body { padding: var(--space-3) var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); flex: 1; }
+.post-card h2 { font-size: 1.2rem; margin: 0; }
+.post-card h2 a { color: var(--color-text); text-decoration: none; }
+.post-card h2 a:hover { color: var(--color-primary); }
+.post-card .entry-summary p { margin: 0; color: var(--color-text-muted); }
+.post-card .read-more { margin-top: auto; font-weight: 600; text-decoration: none; }
+
+.entry-meta {
+  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.entry-meta a { color: inherit; text-decoration: none; }
+.entry-meta a:hover { color: var(--color-primary); }
+
+/* ---------- Single post / page ---------- */
+.entry-header { margin-bottom: var(--space-4); }
+.entry-header .entry-title { font-size: clamp(1.9rem, 4vw, 2.6rem); margin-bottom: var(--space-2); }
+.entry-thumbnail { margin: 0 0 var(--space-4); }
+.entry-thumbnail img { display: block; width: 100%; height: auto; border-radius: var(--radius-lg); }
+
+.entry-content { font-size: 1.075rem; }
+.entry-content > * { margin-top: 0; margin-bottom: var(--space-3); }
+.entry-content p { max-width: none; }
+.entry-content h2 { margin-top: var(--space-5); }
+.entry-content h3, .entry-content h4 { margin-top: var(--space-4); }
+.entry-content img, .entry-content video, .entry-content iframe { max-width: 100%; height: auto; }
+.entry-content figure { margin-left: 0; margin-right: 0; }
+.entry-content figcaption, .wp-caption-text, .wp-element-caption {
+  font-size: 0.85rem; color: var(--color-text-muted); text-align: center; margin-top: var(--space-2);
+}
+.entry-content ul, .entry-content ol { padding-left: 1.4em; }
+.entry-content li + li { margin-top: var(--space-1); }
+.entry-content blockquote, .wp-block-quote {
+  margin-left: 0; padding: var(--space-2) var(--space-4);
+  border-left: 3px solid var(--color-accent);
+  font-family: var(--font-display); font-size: 1.2rem;
+  color: var(--color-text);
+}
+.entry-content blockquote cite { display: block; margin-top: var(--space-2); font-family: var(--font-sans); font-size: 0.85rem; font-style: normal; color: var(--color-text-muted); }
+.entry-content code, .entry-content kbd {
+  font-family: var(--font-mono); font-size: 0.88em;
+  background: var(--color-primary-light); padding: 1px 6px; border-radius: var(--radius-sm);
+}
+.entry-content pre, .wp-block-code {
+  font-family: var(--font-mono); font-size: 0.88rem;
+  background: var(--color-surface-alt); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); padding: var(--space-3); overflow-x: auto;
+}
+.entry-content pre code { background: none; padding: 0; }
+.entry-content hr, .wp-block-separator {
+  border: 0; height: 2px; background: var(--horizon-gradient); opacity: 0.5;
+  margin: var(--space-5) auto;
+}
+.entry-content table { margin-bottom: var(--space-3); }
+
+/* Block alignment */
+.alignleft { float: left; margin: 0 var(--space-4) var(--space-3) 0; }
+.alignright { float: right; margin: 0 0 var(--space-3) var(--space-4); }
+.aligncenter { margin-left: auto; margin-right: auto; text-align: center; }
+.alignwide { margin-left: calc(-1 * min(8vw, 120px)); margin-right: calc(-1 * min(8vw, 120px)); max-width: none; }
+.alignfull { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); max-width: 100vw; width: 100vw; }
+.alignfull img, .alignwide img { width: 100%; }
+@media (max-width: 1000px) { .alignwide { margin-left: 0; margin-right: 0; } }
+.entry-content::after { content: ""; display: table; clear: both; }
+
+/* Core block buttons reuse the app's button look */
+.wp-block-button__link {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 10px 20px; border-radius: var(--radius-md);
+  background: var(--color-primary); color: var(--color-primary-contrast);
+  font-weight: 600; text-decoration: none;
+}
+.wp-block-button__link:hover { background: var(--color-primary-hover); color: var(--color-primary-contrast); }
+.is-style-outline .wp-block-button__link { background: transparent; color: var(--color-primary); border: 2px solid currentColor; }
+
+.entry-footer { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.tag-links a {
+  display: inline-block; margin: 0 var(--space-1) var(--space-1) 0; padding: 2px 10px;
+  border-radius: 999px; background: var(--color-primary-light); color: var(--color-primary);
+  font-size: 0.82rem; font-weight: 600; text-decoration: none;
+}
+
+/* ---------- Post navigation / pagination ---------- */
+.post-navigation .nav-links, .posts-navigation .nav-links {
+  display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5);
+}
+.post-navigation .nav-subtitle { display: block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); }
+.post-navigation a { text-decoration: none; font-weight: 600; }
+.pagination .nav-links { display: flex; gap: var(--space-2); justify-content: center; flex-wrap: wrap; margin-top: var(--space-5); }
+.pagination .page-numbers {
+  min-width: 38px; padding: 7px 12px; text-align: center; text-decoration: none;
+  border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text);
+}
+.pagination .page-numbers.current { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-contrast); }
+.pagination a.page-numbers:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+/* ---------- Comments ---------- */
+.comments-area { margin-top: var(--space-5); }
+.comment-list { list-style: none; padding: 0; margin: 0 0 var(--space-4); }
+.comment-list .children { list-style: none; padding-left: var(--space-4); border-left: 2px solid var(--color-border); }
+.comment-body { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.comment-author { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.comment-author .avatar { border-radius: 50%; }
+.comment-author .says { display: none; }
+.comment-metadata { font-size: 0.82rem; }
+.comment-metadata a { color: var(--color-text-muted); text-decoration: none; }
+.comment-content p { margin: var(--space-2) 0; }
+.reply a { font-size: 0.85rem; font-weight: 600; text-decoration: none; }
+.comment-respond { margin-top: var(--space-4); }
+.comment-form p { margin: 0 0 var(--space-3); }
+.comment-form label { display: block; }
+.comment-form input[type="url"] { width: 100%; }
+.comment-form .form-submit input { cursor: pointer; }
+
+/* ---------- Search form ---------- */
+.search-form { display: flex; gap: var(--space-2); max-width: 480px; }
+.search-form label { flex: 1; margin: 0; }
+.search-form .search-field { width: 100%; }
+input[type="search"], input[type="url"], input[type="tel"] {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text);
+  font: inherit;
+}
+input[type="submit"] {
+  display: inline-flex; padding: 10px 20px; border: none; border-radius: var(--radius-md);
+  background: var(--color-primary); color: var(--color-primary-contrast);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+input[type="submit"]:hover { background: var(--color-primary-hover); }
+
+/* ---------- Front page ---------- */
+.front-section { margin-top: var(--space-5); }
+.front-section > h2, .front-section .section-head h2 { margin: 0; font-size: 1.45rem; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.section-head a { font-size: 0.88rem; text-decoration: none; }
+.feature-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); }
+@media (max-width: 1000px) { .feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.feature-grid .tile { aspect-ratio: 1 / 1.05; }
+.front-tagline { margin: var(--space-5) auto 0; text-align: center; color: var(--color-text-muted); font-style: italic; }
+
+/* ---------- Footer ---------- */
+.footer-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); list-style: none; margin: 0 0 var(--space-2); padding: 0; }
+.footer-menu a { color: var(--color-text-muted); text-decoration: none; }
+.footer-menu a:hover { color: var(--color-primary); }
+
+/* WP admin bar pushes the page down; nothing else needed since the header isn't fixed. */

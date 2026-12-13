@@ -1,9 +1,10 @@
 <?php use DivingOS\Core\Support\Money; ?>
 <div class="stack">
-  <h1 class="mt-0">Maintenance</h1>
-  <p class="muted">Service/repair/inspection history across all your equipment. Add a record from an item's own page.</p>
+  <div class="page-head">
+    <div><h1><?= icon('tool') ?> Maintenance</h1><p class="page-sub">Service/repair/inspection history across all your equipment. Add a record from an item's own page.</p></div>
+  </div>
 
-  <div class="row">
+  <div class="stat-row">
     <div class="stat-tile"><div class="value"><?= (int) $statusCounts['Overdue'] ?></div><div class="label">Overdue</div></div>
     <div class="stat-tile"><div class="value"><?= (int) $statusCounts['Due soon'] ?></div><div class="label">Due soon</div></div>
     <div class="stat-tile"><div class="value"><?= (int) $statusCounts['Up to date'] ?></div><div class="label">Up to date</div></div>

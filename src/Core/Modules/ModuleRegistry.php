@@ -31,8 +31,7 @@ final class ModuleRegistry
 
     public static function isEnabledForAccount(string $moduleKey, int $accountId): bool
     {
-        $module = self::find($moduleKey);
-        if ($module === null || $module['status'] !== 'active') {
+        if (!self::isActive($moduleKey)) {
             return false;
         }
 
@@ -44,6 +43,41 @@ final class ModuleRegistry
 
         // No entitlement row yet = default access (no billing system exists yet).
         return $enabled === false ? true : (bool) $enabled;
+    }
+
+    /**
+     * Globally on: the module's status is 'active' and so is every module it
+     * depends on (e.g. turning Dive Sites off also takes Maps off).
+     */
+    public static function isActive(string $moduleKey): bool
+    {
+        $rows = array_column(self::all(), null, 'key');
+
+        return self::activeIn($moduleKey, $rows, []);
+    }
+
+    /** @param array<string, array> $rows @param array<string, true> $seen */
+    private static function activeIn(string $key, array $rows, array $seen): bool
+    {
+        if (!isset($rows[$key]) || $rows[$key]['status'] !== 'active' || isset($seen[$key])) {
+            return false;
+        }
+        $seen[$key] = true;
+        foreach (self::dependencies($rows[$key]) as $dep) {
+            if (!self::activeIn($dep, $rows, $seen)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return string[] */
+    public static function dependencies(array $module): array
+    {
+        $deps = json_decode((string) ($module['dependencies'] ?? '[]'), true);
+
+        return is_array($deps) ? array_values(array_filter($deps, 'is_string')) : [];
     }
 
     public static function setStatus(string $moduleKey, string $status, ?int $adminUserId): void

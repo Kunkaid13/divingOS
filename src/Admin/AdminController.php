@@ -77,8 +77,8 @@ final class AdminController
         return [
             'php_version' => PHP_VERSION,
             'db_connected' => $dbOk,
-            'media_writable' => is_writable(dirname(__DIR__, 2) . '/storage/media'),
-            'logs_writable' => is_writable(dirname(__DIR__, 2) . '/storage/logs'),
+            'media_writable' => is_writable(storage_path('media')),
+            'logs_writable' => is_writable(storage_path('logs')),
         ];
     }
 }

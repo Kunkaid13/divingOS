@@ -1,7 +1,9 @@
 <div class="stack">
-  <h1 class="mt-0">Map</h1>
+  <div class="page-head">
+    <div><h1><?= icon('map') ?> Map</h1><p class="page-sub">Every dive site you have pinned</p></div>
+  </div>
 
-  <div class="row">
+  <div class="stat-row">
     <div class="stat-tile"><div class="value"><?= (int) $stats['sites'] ?></div><div class="label">Sites</div></div>
     <div class="stat-tile"><div class="value"><?= (int) $stats['dives'] ?></div><div class="label">Dives logged</div></div>
     <div class="stat-tile"><div class="value"><?= (int) $stats['countries'] ?></div><div class="label">Countries</div></div>

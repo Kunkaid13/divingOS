@@ -18,6 +18,6 @@ final class LogMailer implements MailerInterface
             str_repeat('-', 60)
         );
 
-        file_put_contents(dirname(__DIR__, 3) . '/storage/logs/mail.log', $line, FILE_APPEND | LOCK_EX);
+        file_put_contents(storage_path('logs/mail.log'), $line, FILE_APPEND | LOCK_EX);
     }
 }

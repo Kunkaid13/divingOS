@@ -12,6 +12,19 @@ namespace DivingOS\Core\Http;
  */
 final class View
 {
+    /** @var array<string, string> view name => absolute template path */
+    private static array $overrides = [];
+
+    /**
+     * Swap a view/layout for a different template file — used by the
+     * WordPress plugin to wrap pages in the active theme's header/footer
+     * instead of layouts/app's standalone chrome.
+     */
+    public static function override(string $view, string $file): void
+    {
+        self::$overrides[$view] = $file;
+    }
+
     public static function render(string $view, array $data = [], ?string $layout = 'layouts/app'): string
     {
         $content = self::renderFile($view, $data);
@@ -25,7 +38,7 @@ final class View
 
     private static function renderFile(string $view, array $data): string
     {
-        $path = dirname(__DIR__, 2) . '/Views/' . $view . '.php';
+        $path = self::$overrides[$view] ?? dirname(__DIR__, 2) . '/Views/' . $view . '.php';
 
         if (!is_file($path)) {
             throw new \RuntimeException("View not found: {$view}");
