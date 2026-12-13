@@ -112,6 +112,7 @@ final class SpeciesController
             'children' => SpeciesService::childrenOf((int) $species['id'], $accountId),
             'encounters' => SpeciesEncounterService::listForSpecies((int) $species['id'], $accountId),
             'diveLocations' => SpeciesEncounterService::diveLocationsForSpecies((int) $species['id'], $accountId),
+            'foundAt' => \DivingOS\Modules\DiveSites\DiveSiteSpeciesService::sitesForSpecies((int) $species['id'], $accountId),
             'media' => MediaService::listForAccount($accountId, 'species', (int) $species['id']),
         ]);
     }

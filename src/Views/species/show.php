@@ -45,6 +45,12 @@ $depthRange = ($species['depth_range_min_m'] !== null || $species['depth_range_m
         <?php foreach ($diveLocations as $i => $loc): ?><?= $i > 0 ? ', ' : ' ' ?><?= module_link('dive.sites', 'dive-sites/' . $loc['dive_site_id'], (string) $loc['dive_site_name']) ?><?php endforeach; ?>
       </p>
     <?php endif; ?>
+    <?php if (!empty($foundAt) && module_on('dive.sites')): ?>
+      <p style="margin-top:var(--space-3);margin-bottom:0;">
+        <strong>Found at:</strong>
+        <?php foreach ($foundAt as $i => $site): ?><?= $i > 0 ? ', ' : ' ' ?><a href="<?= e(app_url('dive-sites/' . $site['id'] . '#marine-life')) ?>"><?= e($site['name']) ?></a><?php if ($site['likelihood']): ?> <span class="muted" style="font-size:.85em;">(<?= e(strtolower($site['likelihood'])) ?>)</span><?php endif; ?><?php endforeach; ?>
+      </p>
+    <?php endif; ?>
   </div>
 
   <div class="card">

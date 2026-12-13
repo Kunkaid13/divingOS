@@ -22,6 +22,7 @@ use DivingOS\Controllers\Web\MapController;
 use DivingOS\Controllers\Web\MediaController;
 use DivingOS\Controllers\Web\ProfileController;
 use DivingOS\Controllers\Web\SpeciesController;
+use DivingOS\Controllers\Web\SpeciesImportController;
 use DivingOS\Controllers\Web\StatisticsController;
 use DivingOS\Controllers\Web\TripAlbumController;
 use DivingOS\Controllers\Web\TripController;
@@ -83,6 +84,8 @@ return function (Router $router): void {
     $router->get('/dive-sites/{id}/edit', [DiveSiteController::class, 'edit'], $siteModule);
     $router->post('/dive-sites/{id}', [DiveSiteController::class, 'update'], $siteModule);
     $router->post('/dive-sites/{id}/favourite', [DiveSiteController::class, 'favourite'], $siteModule);
+    $router->post('/dive-sites/{id}/species', [DiveSiteController::class, 'addSpecies'], $siteModule);
+    $router->post('/dive-sites/{id}/species/{linkId}/delete', [DiveSiteController::class, 'removeSpecies'], $siteModule);
     $router->post('/dive-sites/{id}/delete', [DiveSiteController::class, 'destroy'], $siteModule);
 
     $router->get('/maps', [MapController::class, 'index'], [[RequireModule::class, 'maps']]);
@@ -143,6 +146,12 @@ return function (Router $router): void {
     $speciesModule = [[RequireModule::class, 'species.tracking']];
     $router->get('/species', [SpeciesController::class, 'index'], $speciesModule);
     $router->get('/species/create', [SpeciesController::class, 'create'], $speciesModule);
+    $router->get('/species/import', [SpeciesImportController::class, 'show'], $speciesModule);
+    $router->post('/species/import', [SpeciesImportController::class, 'upload'], $speciesModule);
+    $router->get('/species/import/template.csv', [SpeciesImportController::class, 'template'], $speciesModule);
+    $router->get('/species/import/{token}', [SpeciesImportController::class, 'preview'], $speciesModule);
+    $router->post('/species/import/{token}/commit', [SpeciesImportController::class, 'commit'], $speciesModule);
+    $router->post('/species/import/{token}/cancel', [SpeciesImportController::class, 'cancel'], $speciesModule);
     $router->post('/species', [SpeciesController::class, 'store'], $speciesModule);
     $router->get('/species/stats', [SpeciesController::class, 'stats'], $speciesModule);
     $router->get('/species/goals', [SpeciesController::class, 'goals'], $speciesModule);

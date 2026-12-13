@@ -11,6 +11,7 @@ use DivingOS\Core\Modules\ModuleRegistry;
 use DivingOS\Core\Support\Units;
 use DivingOS\Modules\Conditions\ConditionsService;
 use DivingOS\Modules\DiveSites\DiveSiteService;
+use DivingOS\Modules\DiveSites\DiveSiteSpeciesService;
 use DivingOS\Services\Maps\MapProvider;
 use DivingOS\Modules\Media\MediaService;
 
@@ -125,7 +126,42 @@ final class DiveSiteController
             'conditions' => $conditions,
             'weatherEnabled' => ModuleRegistry::isEnabledForAccount('weather', $accountId),
             'tidesEnabled' => ModuleRegistry::isEnabledForAccount('tides', $accountId),
+            'siteSpecies' => DiveSiteSpeciesService::listForSite((int) $site['id'], $accountId),
+            'speciesOptions' => DiveSiteSpeciesService::speciesOptions($accountId),
+            'likelihoods' => DiveSiteSpeciesService::LIKELIHOODS,
         ]);
+    }
+
+    public function addSpecies(Request $request): Response
+    {
+        $id = (int) $request->params['id'];
+        $back = app_url('dive-sites/' . $id) . '#marine-life';
+        if (!Csrf::verify($request->input('_csrf')) || !ModuleRegistry::isEnabledForAccount('species.tracking', (int) $request->accountId)) {
+            return Response::redirect($back);
+        }
+
+        $names = preg_split('/\s*[;\n]\s*/', (string) $request->input('species_name', '')) ?: [];
+        $added = 0;
+        try {
+            foreach (array_filter($names, static fn ($n) => trim($n) !== '') as $name) {
+                $result = DiveSiteSpeciesService::linkByName($id, (int) $request->accountId, (int) $request->user['id'], $name, (string) $request->input('likelihood', ''));
+                $added += $result['linked'] ? 1 : 0;
+            }
+        } catch (\InvalidArgumentException $e) {
+            return Response::redirect(app_url('dive-sites/' . $id) . '?species_error=' . urlencode($e->getMessage()) . '#marine-life');
+        }
+
+        return Response::redirect(app_url('dive-sites/' . $id) . '?species_added=' . $added . '#marine-life');
+    }
+
+    public function removeSpecies(Request $request): Response
+    {
+        $id = (int) $request->params['id'];
+        if (Csrf::verify($request->input('_csrf'))) {
+            DiveSiteSpeciesService::unlink((int) $request->params['linkId'], $id, (int) $request->accountId);
+        }
+
+        return Response::redirect(app_url('dive-sites/' . $id) . '#marine-life');
     }
 
     public function edit(Request $request): Response

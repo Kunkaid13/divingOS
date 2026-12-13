@@ -30,7 +30,8 @@
       <div class="card">
         <h2 class="section-label"><?= icon('list') ?> Spreadsheet (CSV)</h2>
         <p class="muted" style="font-size:.9rem;">One site per row. Only <strong>name</strong> is required. Save from Excel or Google Sheets as CSV.</p>
-        <p class="muted" style="font-size:.9rem;">Columns: name, latitude, longitude, country, region, site_type, water_body_type, typical_depth_m, description, access_info, hazards, conditions_notes, notes.</p>
+        <p class="muted" style="font-size:.9rem;">Columns: name, latitude, longitude, country, region, site_type, water_body_type, typical_depth_m, description, access_info, hazards, conditions_notes, notes, species.</p>
+        <p class="muted" style="font-size:.9rem;"><strong>species</strong> lists the marine life found there, separated by semicolons, optionally with how likely: <code>Potato bass | Common; Leopard whipray | Occasional</code> (Common, Occasional, Rare or Seasonal).</p>
         <a href="<?= e(app_url('dive-sites/import/template.csv')) ?>" class="btn btn-sm btn-secondary"><?= icon('upload') ?> Download template</a>
       </div>
       <div class="card">

@@ -63,6 +63,10 @@ $hasCoords = $site['latitude'] !== null && $site['longitude'] !== null;
     </div>
   <?php endif; ?>
 
+  <?php if (module_on('species.tracking')): ?>
+    <?= View::render('dive-sites/_species', ['site' => $site, 'siteSpecies' => $siteSpecies, 'speciesOptions' => $speciesOptions, 'likelihoods' => $likelihoods], null) ?>
+  <?php endif; ?>
+
   <?php if (!empty($site['notes'])): ?>
     <div class="card">
       <h2 class="mt-0">Your notes</h2>

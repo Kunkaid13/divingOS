@@ -13,9 +13,14 @@ $total = array_sum($categoryCounts);
     <div class="page-actions">
       <a href="<?= e(app_url('species/goals')) ?>" class="btn btn-secondary"><?= icon('target') ?> Goals</a>
       <a href="<?= e(app_url('species/stats')) ?>" class="btn btn-secondary"><?= icon('chart') ?> Stats</a>
+      <a href="<?= e(app_url('species/import')) ?>" class="btn btn-secondary"><?= icon('upload') ?> Import</a>
       <a href="<?= e(app_url('species/create')) ?>" class="btn btn-primary"><?= icon('plus') ?> Add custom species</a>
     </div>
   </div>
+
+  <?php if (!empty($_GET['imported'])): ?>
+    <div class="alert alert-success">Import complete: <?= (int) ($_GET['created'] ?? 0) ?> added, <?= (int) ($_GET['updated'] ?? 0) ?> updated, <?= (int) ($_GET['skipped'] ?? 0) ?> skipped<?= (int) ($_GET['linked'] ?? 0) > 0 ? ', ' . (int) $_GET['linked'] . ' linked to dive sites' : '' ?>.</div>
+  <?php endif; ?>
 
   <div class="stat-row">
     <div class="stat-tile"><?= icon('fish') ?><div><div class="value"><?= (int) $statusCounts['Seen'] + (int) $statusCounts['Frequently Seen'] ?></div><div class="label">Seen</div></div></div>

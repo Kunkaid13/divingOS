@@ -56,6 +56,12 @@ final class SpeciesTrackingService
         return $newValue;
     }
 
+    /** Sets (rather than toggles) the wanted flag. */
+    public static function setWanted(int $speciesId, int $accountId, bool $wanted): void
+    {
+        self::upsert($speciesId, $accountId, ['is_wanted' => $wanted ? 1 : 0]);
+    }
+
     public static function updateNotes(int $speciesId, int $accountId, string $notes): void
     {
         if (!SpeciesService::isVisible(SpeciesService::find($speciesId, $accountId), $accountId)) {

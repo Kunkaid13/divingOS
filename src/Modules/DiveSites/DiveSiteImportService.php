@@ -36,16 +36,17 @@ final class DiveSiteImportService
         'hazards' => 'hazards', 'dangers' => 'hazards',
         'conditions' => 'conditions_notes', 'conditions_notes' => 'conditions_notes',
         'notes' => 'notes', 'comment' => 'notes', 'comments' => 'notes',
+        'species' => 'species', 'marine_life' => 'species', 'species_list' => 'species', 'wildlife' => 'species',
     ];
 
-    public const TEMPLATE_HEADERS = ['name', 'latitude', 'longitude', 'country', 'region', 'site_type', 'water_body_type', 'typical_depth_m', 'description', 'access_info', 'hazards', 'conditions_notes', 'notes'];
+    public const TEMPLATE_HEADERS = ['name', 'latitude', 'longitude', 'country', 'region', 'site_type', 'water_body_type', 'typical_depth_m', 'description', 'access_info', 'hazards', 'conditions_notes', 'notes', 'species'];
 
     public static function templateCsv(): string
     {
         $rows = [
             self::TEMPLATE_HEADERS,
-            ['Anchor Reef', '', '', 'Mozambique', "Ponta do Ouro (Kev's Ledge)", 'Reef', 'Ocean', '18', 'Inshore sandstone reef with two parallel ledges.', 'Boat dive from Ponta do Ouro', 'Advanced depth (18-21 m)', 'Humpback season Jul-Nov', ''],
-            ['Miracles Quarry', '-25.954600', '28.401500', 'South Africa', 'Gauteng', 'Other', 'Landlocked', '12', '', 'Shore entry', '', '', ''],
+            ['Anchor Reef', '', '', 'Mozambique', "Ponta do Ouro (Kev's Ledge)", 'Reef', 'Ocean', '18', 'Inshore sandstone reef with two parallel ledges.', 'Boat dive from Ponta do Ouro', 'Advanced depth (18-21 m)', 'Humpback season Jul-Nov', '', 'Emperor angelfish | Common; Crocodilefish | Rare; Humpback Whale | Seasonal'],
+            ['Miracles Quarry', '-25.954600', '28.401500', 'South Africa', 'Gauteng', 'Other', 'Landlocked', '12', '', 'Shore entry', '', '', '', ''],
         ];
         $out = fopen('php://temp', 'r+');
         foreach ($rows as $row) {
@@ -311,9 +312,45 @@ final class DiveSiteImportService
             $row[$field] = $raw[$field] ?? null;
         }
 
+        $row['species'] = self::speciesList($raw['species'] ?? null);
         $row['errors'] = $errors;
 
         return $row;
+    }
+
+    /**
+     * "Potato bass | Common; Leopard whipray (Occasional); Nudibranch"
+     *
+     * @return array<int, array{name: string, likelihood: ?string}>
+     */
+    private static function speciesList(?string $value): array
+    {
+        if ($value === null || trim($value) === '') {
+            return [];
+        }
+        $list = [];
+        $seen = [];
+        foreach (preg_split('/\s*[;\n]\s*/', $value) ?: [] as $entry) {
+            $entry = trim($entry, " \t,");
+            if ($entry === '') {
+                continue;
+            }
+            $likelihood = null;
+            if (preg_match('/^(.*?)\s*(?:\|\s*(\w+)|\((\w+)\))\s*$/u', $entry, $m)) {
+                $word = ucfirst(strtolower($m[2] !== '' ? $m[2] : ($m[3] ?? '')));
+                if (in_array($word, DiveSiteSpeciesService::LIKELIHOODS, true)) {
+                    $entry = trim($m[1]);
+                    $likelihood = $word;
+                }
+            }
+            $key = mb_strtolower($entry);
+            if ($entry !== '' && !isset($seen[$key])) {
+                $seen[$key] = true;
+                $list[] = ['name' => mb_substr($entry, 0, 150), 'likelihood' => $likelihood];
+            }
+        }
+
+        return $list;
     }
 
     /** Decimal degrees, or degrees/minutes/seconds like 26°50'12"S. */
@@ -457,7 +494,8 @@ final class DiveSiteImportService
 
             $input = self::toInput($row);
             if ($row['match'] === null) {
-                DiveSiteService::create($accountId, $userId, $input, 'metric');
+                $site = DiveSiteService::create($accountId, $userId, $input, 'metric');
+                self::linkSpecies((int) $site['id'], $accountId, $userId, $row['species'] ?? []);
                 $result['created']++;
                 continue;
             }
@@ -472,7 +510,7 @@ final class DiveSiteImportService
                 $result['skipped']++;
                 continue;
             }
-            $merged = self::toInput($current + ['typical_depth_m' => null]);
+            $merged = self::toInput($current);
             $changed = false;
             foreach ($input as $field => $value) {
                 if ($field === 'name' || $value === null || $value === '') {
@@ -489,6 +527,9 @@ final class DiveSiteImportService
             }
             if ($changed) {
                 DiveSiteService::update($row['match']['id'], $accountId, $userId, $merged, 'metric');
+            }
+            $linked = self::linkSpecies($row['match']['id'], $accountId, $userId, $row['species'] ?? []);
+            if ($changed || $linked > 0) {
                 $result['updated']++;
             } else {
                 $result['skipped']++;
@@ -498,6 +539,17 @@ final class DiveSiteImportService
         @unlink(self::stagePath($token));
 
         return $result;
+    }
+
+    /** @param array<int, array{name: string, likelihood: ?string}> $species @return int new links made */
+    private static function linkSpecies(int $siteId, int $accountId, int $userId, array $species): int
+    {
+        $linked = 0;
+        foreach ($species as $entry) {
+            $linked += DiveSiteSpeciesService::linkByName($siteId, $accountId, $userId, $entry['name'], $entry['likelihood'])['linked'] ? 1 : 0;
+        }
+
+        return $linked;
     }
 
     /** Site row/record → DiveSiteService input (metric). */

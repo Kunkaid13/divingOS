@@ -45,7 +45,7 @@ $depthLabel = Units::depthLabel($system);
       <div class="table-scroll">
         <table>
           <thead>
-            <tr><th style="width:40px;"></th><th>Name</th><th>Location</th><th>Type</th><th>Depth</th><th>Coordinates</th><th>Status</th></tr>
+            <tr><th style="width:40px;"></th><th>Name</th><th>Location</th><th>Type</th><th>Depth</th><th>Coordinates</th><th>Species</th><th>Status</th></tr>
           </thead>
           <tbody>
           <?php foreach ($rows as $i => $row): ?>
@@ -60,6 +60,7 @@ $depthLabel = Units::depthLabel($system);
               <td><?= e(trim(($row['site_type'] ?? '') . ($row['water_body_type'] ? ' · ' . $row['water_body_type'] : ''), ' ·')) ?: '<span class="muted">—</span>' ?></td>
               <td class="readout"><?= $row['typical_depth_m'] !== null ? e((string) Units::depthToDisplay((float) $row['typical_depth_m'], $system)) . ' ' . e($depthLabel) : '<span class="muted">—</span>' ?></td>
               <td class="readout" style="font-size:.8rem;"><?= $row['latitude'] !== null ? e(number_format((float) $row['latitude'], 5) . ', ' . number_format((float) $row['longitude'], 5)) : '<span class="muted">—</span>' ?></td>
+              <td><?php if (!empty($row['species'])): ?><span title="<?= e(implode(', ', array_column($row['species'], 'name'))) ?>"><?= count($row['species']) ?></span><?php else: ?><span class="muted">—</span><?php endif; ?></td>
               <td>
                 <?php if (!$ok): ?>
                   <span class="badge badge-danger"><?= e(implode('; ', $row['errors'])) ?></span>
