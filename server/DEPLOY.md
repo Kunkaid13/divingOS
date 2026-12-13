@@ -39,6 +39,11 @@ they don't exist yet, create them with exactly these names/credentials.
 cPanel → **phpMyAdmin** → select the database → **Import** tab → choose
 `divingos/database/divingos_export.sql` → Go.
 
+> The export holds real account data, so it is **not in git**. It stays on the
+> development PC at `server/divingos/database/divingos_export.sql`; copy it from
+> there (or make a fresh one with phpMyAdmin → Export) before uploading.
+
+
 This is a full dump of the real, already-migrated database — every
 table, every row. You do **not** need to run any migrations separately;
 the schema comes in with the data. (`divingos/database/migrations/` is

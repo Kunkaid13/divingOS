@@ -31,3 +31,7 @@
 !/WP/wp-content/themes/
 /WP/wp-content/themes/*
 !/WP/wp-content/themes/divingos/
+
+# Database exports contain real account data — keep them out of git
+*.sql
+!database/**/*.sql

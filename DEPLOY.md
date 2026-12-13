@@ -21,6 +21,11 @@ cPanel → **MySQL® Databases**:
 cPanel → **phpMyAdmin** → select the new database → **Import** tab →
 choose `database/divingos_export.sql` (in this folder) → Go.
 
+> The export holds real account data, so it is **not in git**. It stays on the
+> development PC at `server/divingos/database/divingos_export.sql`; copy it from
+> there (or make a fresh one with phpMyAdmin → Export) before uploading.
+
+
 This is a full dump of the real, already-migrated database — every table,
 every row. You do **not** need to run any migrations separately; the
 schema comes in with the data. (`database/migrations/` is still included
