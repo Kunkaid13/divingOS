@@ -44,6 +44,30 @@ final class Migrator
         return get_option(self::OPTION_SCHEMA) === self::latestMigration();
     }
 
+    /**
+     * Runs pending migrations once after the plugin's code is updated, so a
+     * one-click update can't leave new tables missing. A short lock stops two
+     * requests migrating at once; a failure is kept for the settings page.
+     */
+    public static function maybeAutoRun(): void
+    {
+        if (self::isUpToDate() || get_transient('divingos_migrating')) {
+            return;
+        }
+        set_transient('divingos_migrating', 1, 5 * MINUTE_IN_SECONDS);
+        try {
+            Environment::ensureStorage();
+            $result = self::run();
+            if (!$result['ok']) {
+                update_option('divingos_last_migration_error', $result['output'], false);
+            }
+        } catch (\Throwable $e) {
+            update_option('divingos_last_migration_error', $e->getMessage(), false);
+        } finally {
+            delete_transient('divingos_migrating');
+        }
+    }
+
     /** @return array{ok: bool, output: string} */
     public static function run(): array
     {

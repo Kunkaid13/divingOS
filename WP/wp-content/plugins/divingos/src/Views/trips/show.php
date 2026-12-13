@@ -12,6 +12,7 @@ $money = static fn (float $amount) => number_format($amount, 2) . ' ' . e($curre
     </div>
     <div class="row">
       <a href="<?= e(app_url('trips/' . $trip['id'] . '/album')) ?>" class="btn btn-secondary">📖 Expedition Album</a>
+      <a href="<?= e(app_url('trips/import') . '?trip=' . $trip['id']) ?>" class="btn btn-secondary"><?= icon('upload') ?> Import plan</a>
       <a href="<?= e(app_url('trips/' . $trip['id'] . '/edit')) ?>" class="btn btn-secondary">Edit</a>
       <form method="post" action="<?= e(app_url('trips/' . $trip['id'] . '/delete')) ?>" onsubmit="return confirm('Delete this trip? Dives linked to it will keep their own records but lose the trip link.');" style="margin:0;">
         <?= csrf_field() ?>
@@ -19,6 +20,19 @@ $money = static fn (float $amount) => number_format($amount, 2) . ' ' . e($curre
       </form>
     </div>
   </div>
+
+  <?php if (!empty($_GET['imported'])): ?>
+    <?php
+      $labels = ['details' => 'trip details', 'destinations' => 'destination options', 'sites' => 'dive sites', 'accommodation' => 'accommodation options', 'budget' => 'budget amounts', 'costs' => 'costs', 'gear' => 'gear items', 'packing' => 'packing items', 'checklist' => 'checklist steps'];
+      $bits = [];
+      foreach ($labels as $k => $label) {
+          if ((int) ($_GET[$k] ?? 0) > 0) {
+              $bits[] = (int) $_GET[$k] . ' ' . $label;
+          }
+      }
+    ?>
+    <div class="alert alert-success"><?= !empty($_GET['created']) ? 'Trip created from your plan' : 'Plan imported' ?><?= $bits ? ': ' . e(implode(', ', $bits)) : ' — nothing new to add' ?>.</div>
+  <?php endif; ?>
 
   <?php if (!empty($_GET['shared'])): ?>
     <div class="alert alert-success">Shared to your feed.</div>

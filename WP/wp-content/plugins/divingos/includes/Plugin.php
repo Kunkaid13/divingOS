@@ -34,6 +34,9 @@ final class Plugin
             return $redirect;
         }, 10, 3);
 
+        // After a code update, create any new tables before the app handles a request.
+        add_action('init', [Migrator::class, 'maybeAutoRun'], 1);
+
         // Update checks also run from WP-Cron, so this isn't admin-only.
         Updater::boot();
 

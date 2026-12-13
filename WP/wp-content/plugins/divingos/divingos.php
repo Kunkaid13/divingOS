@@ -3,7 +3,7 @@
  * Plugin Name:       divingOS
  * Plugin URI:        https://github.com/Kunkaid13/divingOS
  * Description:       The divingOS scuba platform (dive log, sites, maps, trips, gear, species, journal, certifications, goals, social) running inside WordPress. WordPress users are divingOS users; the app is served under /app/ (configurable in Settings → divingOS).
- * Version:           0.3.2
+ * Version:           0.3.4
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            divingOS
@@ -13,7 +13,7 @@
 
 defined('ABSPATH') || exit;
 
-define('DIVINGOS_VERSION', '0.3.2');
+define('DIVINGOS_VERSION', '0.3.4');
 define('DIVINGOS_PLUGIN_FILE', __FILE__);
 define('DIVINGOS_PLUGIN_DIR', __DIR__);
 

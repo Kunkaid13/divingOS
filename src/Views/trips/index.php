@@ -23,7 +23,10 @@ $dates = static function (array $t): string {
 <div class="stack">
   <div class="page-head">
     <div><h1><?= icon('plane') ?> Trips</h1><p class="page-sub">Plan and manage your diving trips</p></div>
-    <a href="<?= e(app_url('trips/create')) ?>" class="btn btn-primary"><?= icon('plus') ?> New trip</a>
+    <div class="page-actions">
+      <a href="<?= e(app_url('trips/import')) ?>" class="btn btn-secondary"><?= icon('upload') ?> Import plan</a>
+      <a href="<?= e(app_url('trips/create')) ?>" class="btn btn-primary"><?= icon('plus') ?> New trip</a>
+    </div>
   </div>
 
   <?php if (empty($trips)): ?>

@@ -221,6 +221,9 @@ final class App
         $message = $e instanceof AccountConflictException
             ? $e->getMessage()
             : 'Something went wrong. Please try again shortly.';
+        if (!($e instanceof AccountConflictException) && current_user_can('manage_options') && !Migrator::isUpToDate()) {
+            $message = 'divingOS has database updates that haven\'t run yet. Go to Settings → divingOS and click Run migrations, then try again.';
+        }
         $body = '<h1>divingOS error</h1><p>' . esc_html($message) . '</p>';
         if ($debug) {
             $body .= '<pre style="white-space:pre-wrap">' . esc_html($e->getMessage() . "\n" . $e->getTraceAsString()) . '</pre>';
