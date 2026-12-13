@@ -57,9 +57,9 @@ $hasCoords = $site['latitude'] !== null && $site['longitude'] !== null;
   <?php if (!empty($site['access_info']) || !empty($site['hazards']) || !empty($site['conditions_notes'])): ?>
     <div class="card">
       <h2 class="mt-0">Access &amp; conditions</h2>
-      <?php if (!empty($site['access_info'])): ?><p><strong>Access:</strong> <?= e($site['access_info']) ?></p><?php endif; ?>
-      <?php if (!empty($site['hazards'])): ?><p><strong>Hazards:</strong> <?= e($site['hazards']) ?></p><?php endif; ?>
-      <?php if (!empty($site['conditions_notes'])): ?><p><strong>Typical conditions:</strong> <?= e($site['conditions_notes']) ?></p><?php endif; ?>
+      <?php if (!empty($site['access_info'])): ?><p style="white-space:pre-wrap;"><strong>Access:</strong> <?= e($site['access_info']) ?></p><?php endif; ?>
+      <?php if (!empty($site['hazards'])): ?><p style="white-space:pre-wrap;"><strong>Hazards:</strong> <?= e($site['hazards']) ?></p><?php endif; ?>
+      <?php if (!empty($site['conditions_notes'])): ?><p style="white-space:pre-wrap;"><strong>Typical conditions:</strong> <?= e($site['conditions_notes']) ?></p><?php endif; ?>
     </div>
   <?php endif; ?>
 

@@ -3,9 +3,16 @@
     <div><h1><?= icon('pin') ?> Dive Sites</h1><p class="page-sub">Explore dive locations</p></div>
     <div class="page-actions">
       <?php if (module_on('maps')): ?><a href="<?= e(app_url('maps')) ?>" class="btn btn-secondary">View map</a><?php endif; ?>
+      <a href="<?= e(app_url('dive-sites/import')) ?>" class="btn btn-secondary"><?= icon('upload') ?> Import</a>
       <a href="<?= e(app_url('dive-sites/create')) ?>" class="btn btn-primary"><?= icon('plus') ?> Add a site</a>
     </div>
   </div>
+
+  <?php if (!empty($_GET['imported'])): ?>
+    <div class="alert alert-success">
+      Import complete: <?= (int) ($_GET['created'] ?? 0) ?> site<?= (int) ($_GET['created'] ?? 0) === 1 ? '' : 's' ?> added<?php if ((int) ($_GET['updated'] ?? 0) > 0): ?>, <?= (int) $_GET['updated'] ?> existing site<?= (int) $_GET['updated'] === 1 ? '' : 's' ?> filled in<?php endif; ?><?php if ((int) ($_GET['skipped'] ?? 0) > 0): ?>, <?= (int) $_GET['skipped'] ?> skipped<?php endif; ?>.
+    </div>
+  <?php endif; ?>
 
   <?php $mapped = array_values(array_filter($sites, static fn ($s) => $s['latitude'] !== null && $s['longitude'] !== null)); ?>
   <div class="layout-sidebar">
