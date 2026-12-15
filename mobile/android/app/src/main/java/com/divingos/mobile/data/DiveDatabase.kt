@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import java.time.Duration
 import java.time.LocalDateTime
 
 /**
@@ -12,10 +13,23 @@ import java.time.LocalDateTime
  * downloading the same dives twice never duplicates them. The raw dive bytes
  * are kept so they can be re-parsed or uploaded to the website later.
  */
-class DiveDatabase private constructor(context: Context) : SQLiteOpenHelper(context, "divingos.db", null, 2) {
+class DiveDatabase private constructor(private val context: Context) : SQLiteOpenHelper(context, "divingos.db", null, 4) {
 
     companion object {
         @Volatile private var instance: DiveDatabase? = null
+
+        /** What the diver fills in, as opposed to what the dive computer recorded. */
+        private val EXTRA_COLUMNS = listOf(
+            "uuid", "dive_site_id", "trip_id", "no_time", "access_type", "entry_method", "buddy", "dive_master", "dive_type",
+            "water_temp_c", "air_temp_c", "visibility_m", "current", "swell", "surface_conditions", "gas_type", "nitrox_percentage",
+            "cylinder_size", "cylinder_unit", "start_pressure_bar", "end_pressure_bar", "ppo2",
+        )
+
+        // The raw bytes and profile are left out: they are big and a list doesn't need them.
+        private val LIST_COLUMNS = "id, number, device_serial, computer, fingerprint, started_at, duration_s, max_depth, avg_depth, " +
+            "temp_min, temp_max, temp_surface, water, dive_mode, gasmixes, tanks, " +
+            "COALESCE((SELECT name FROM dive_sites WHERE dive_sites.id = dives.dive_site_id), site) AS site, notes, " +
+            EXTRA_COLUMNS.joinToString { "\"$it\"" }
 
         /** One helper per process, shared by the logbook, trip and equipment repositories. */
         fun get(context: Context): DiveDatabase =
@@ -70,11 +84,23 @@ class DiveDatabase private constructor(context: Context) : SQLiteOpenHelper(cont
             """.trimIndent()
         )
         createTripAndEquipmentTables(db)
+        SchemaV3.apply(db, context)
+        createWebsiteSyncTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createTripAndEquipmentTables(db)
+        if (oldVersion < 3) SchemaV3.apply(db, context)
+        if (oldVersion < 4) createWebsiteSyncTable(db)
     }
+
+    /**
+     * Version 4: each record as the website last had it (see [WebsiteImport]). Comparing against it shows
+     * whether a difference was made here or there. seen_at is the website's clock, not the phone's.
+     */
+    private fun createWebsiteSyncTable(db: SQLiteDatabase) = db.execSQL(
+        "CREATE TABLE website_sync (table_name TEXT NOT NULL, uuid TEXT NOT NULL, row_json TEXT NOT NULL, seen_at TEXT NOT NULL, PRIMARY KEY (table_name, uuid))",
+    )
 
     /** Version 2: equipment manager and trip planning (same shape as the website's tables, for future sync). */
     private fun createTripAndEquipmentTables(db: SQLiteDatabase) {
@@ -197,7 +223,23 @@ class DiveDatabase private constructor(context: Context) : SQLiteOpenHelper(cont
             put("raw", dive.raw)
             put("imported_at", System.currentTimeMillis())
         }
+        // The dive may already be here without a profile, from the website: give that one the computer's data.
+        val copy = websiteCopyOf(dive)
+        if (copy != null) {
+            writableDatabase.update("dives", values, "id = ?", arrayOf(copy.toString()))
+            return false
+        }
         return writableDatabase.insertWithOnConflict("dives", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L
+    }
+
+    /** A dive taken over from the website that started within 10 minutes of this one, unless this one is already in the log. */
+    private fun websiteCopyOf(dive: Dive): Long? {
+        val start = dive.startedAt ?: return null
+        val store = RecordStore(this)
+        if (store.count("SELECT COUNT(*) FROM dives WHERE fingerprint = ? AND COALESCE(device_serial, -1) = ${dive.deviceSerial ?: -1}", dive.fingerprint) > 0) return null
+        return store.query("SELECT id, started_at FROM dives WHERE fingerprint LIKE '${WebsiteImport.FINGERPRINT}%' AND no_time = 0 AND started_at IS NOT NULL")
+            .mapNotNull { r -> runCatching { r.id to Math.abs(Duration.between(LocalDateTime.parse(r.str("started_at")), start).seconds) }.getOrNull() }
+            .filter { it.second <= 600 }.minByOrNull { it.second }?.first
     }
 
     /** Numbers dives 1..n in date order (the computer's own numbering isn't exposed by every model). */
@@ -215,36 +257,19 @@ class DiveDatabase private constructor(context: Context) : SQLiteOpenHelper(cont
 
     /** Dives whose date falls inside [from]..[to] (inclusive, ISO dates) — the dives logged on a trip. */
     fun divesBetween(from: String, to: String): List<Dive> = readableDatabase.rawQuery(
-        "SELECT id, number, device_serial, computer, fingerprint, started_at, duration_s, max_depth, avg_depth, temp_min, temp_max, temp_surface, water, dive_mode, gasmixes, tanks, site, notes FROM dives WHERE substr(started_at, 1, 10) BETWEEN ? AND ? ORDER BY started_at",
+        "SELECT $LIST_COLUMNS FROM dives WHERE substr(started_at, 1, 10) BETWEEN ? AND ? ORDER BY started_at",
         arrayOf(from, to),
     ).use { c -> generateSequence { if (c.moveToNext()) c.toDive(withProfile = false) else null }.toList() }
 
     fun listDives(): List<Dive> = readableDatabase.rawQuery(
-        "SELECT id, number, device_serial, computer, fingerprint, started_at, duration_s, max_depth, avg_depth, temp_min, temp_max, temp_surface, water, dive_mode, gasmixes, tanks, site, notes FROM dives ORDER BY started_at DESC, id DESC",
+        "SELECT $LIST_COLUMNS FROM dives ORDER BY started_at DESC, id DESC",
         null,
     ).use { c -> generateSequence { if (c.moveToNext()) c.toDive(withProfile = false) else null }.toList() }
 
     fun getDive(id: Long): Dive? = readableDatabase.rawQuery(
-        "SELECT id, number, device_serial, computer, fingerprint, started_at, duration_s, max_depth, avg_depth, temp_min, temp_max, temp_surface, water, dive_mode, gasmixes, tanks, site, notes, samples FROM dives WHERE id = ?",
+        "SELECT $LIST_COLUMNS, samples FROM dives WHERE id = ?",
         arrayOf(id.toString()),
     ).use { c -> if (c.moveToFirst()) c.toDive(withProfile = true) else null }
-
-    fun updateDetails(id: Long, site: String?, notes: String?) {
-        writableDatabase.update(
-            "dives",
-            ContentValues().apply {
-                put("site", site?.trim()?.ifEmpty { null })
-                put("notes", notes?.trim()?.ifEmpty { null })
-            },
-            "id = ?",
-            arrayOf(id.toString()),
-        )
-    }
-
-    fun deleteDive(id: Long) {
-        writableDatabase.delete("dives", "id = ?", arrayOf(id.toString()))
-        renumber()
-    }
 
     fun fingerprintFor(serial: Long): String? = readableDatabase.rawQuery(
         "SELECT fingerprint FROM computers WHERE serial = ?", arrayOf(serial.toString()),
@@ -290,7 +315,18 @@ class DiveDatabase private constructor(context: Context) : SQLiteOpenHelper(cont
         tanks = Dive.parseTanks(org.json.JSONArray(getString(15))),
         site = getStringOrNull(16),
         notes = getStringOrNull(17),
-        samples = if (withProfile) Dive.parseSamples(org.json.JSONArray(getString(18))) else emptyList(),
+        extra = Record(
+            EXTRA_COLUMNS.withIndex().associate { (i, name) ->
+                val at = 18 + i
+                name to when (getType(at)) {
+                    Cursor.FIELD_TYPE_NULL -> null
+                    Cursor.FIELD_TYPE_INTEGER -> getLong(at)
+                    Cursor.FIELD_TYPE_FLOAT -> getDouble(at)
+                    else -> getString(at)
+                }
+            },
+        ),
+        samples = if (withProfile) Dive.parseSamples(org.json.JSONArray(getString(18 + EXTRA_COLUMNS.size))) else emptyList(),
         raw = null,
     )
 

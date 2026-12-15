@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,7 +38,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,7 +75,7 @@ private fun typeIcon(type: String): ImageVector = when (type) {
 @Composable
 private fun urgencyColor(u: ServiceUrgency): Color = when (u) {
     ServiceUrgency.OVERDUE -> MaterialTheme.colorScheme.error
-    ServiceUrgency.DUE_SOON -> Color(0xFFA8720E)
+    ServiceUrgency.DUE_SOON -> MaterialTheme.colorScheme.secondary
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
@@ -89,16 +89,15 @@ fun serviceLabel(due: LocalDate?): String? {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EquipmentListScreen(vm: PlannerViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit) {
+fun EquipmentList(vm: PlannerViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit) {
     val items by vm.equipment.collectAsState()
     val needsService = items.count { it.status == "Active" && serviceUrgency(it.nextServiceDue) in listOf(ServiceUrgency.DUE_SOON, ServiceUrgency.OVERDUE) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Equipment") }) },
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
-            if (items.isNotEmpty()) ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Add gear") })
+            if (items.isNotEmpty()) ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Filled.Add, "Add gear") }, text = { Text("Add gear") })
         },
     ) { padding ->
         if (items.isEmpty()) {
@@ -159,6 +158,7 @@ fun EquipmentDetailScreen(vm: PlannerViewModel, id: Long, onBack: () -> Unit, on
     var addService by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var deleteServiceId by remember { mutableStateOf<Long?>(null) }
+    val diveCount = rememberData(vm, id) { count("SELECT COUNT(*) FROM dive_equipment WHERE equipment_id = ?", id) }
     LaunchedEffect(id, version) {
         item = vm.equipmentItem(id)
         services = vm.services(id)
@@ -190,6 +190,7 @@ fun EquipmentDetailScreen(vm: PlannerViewModel, id: Long, onBack: () -> Unit, on
                 if (e.status == "Active") serviceLabel(e.nextServiceDue)?.let {
                     Text(it, color = urgencyColor(serviceUrgency(e.nextServiceDue)), fontWeight = FontWeight.Medium)
                 }
+                LabelValue("Used on", diveCount?.takeIf { it > 0 }?.let { plural(it, "dive") })
                 LabelValue("Serial number", e.serialNumber)
                 LabelValue("Purchased", e.purchaseDate?.let { formatShortDate(it) })
                 LabelValue("Price", e.purchasePrice?.let { formatMoney(it, vm.currency) })
@@ -266,7 +267,7 @@ private fun ServiceDialog(onDismiss: () -> Unit, onSave: (ServiceRecord) -> Unit
         },
         confirmButton = {
             TextButton(onClick = {
-                onSave(ServiceRecord(equipmentId = 0, type = type, provider = provider, serviceDate = date, cost = parseAmount(cost),
+                if (date != null) onSave(ServiceRecord(equipmentId = 0, type = type, provider = provider, serviceDate = date, cost = parseAmount(cost),
                     notes = notes, intervalDays = interval.trim().toIntOrNull()?.takeIf { it > 0 }))
             }) { Text("Save") }
         },
@@ -336,6 +337,47 @@ fun EquipmentEditScreen(vm: PlannerViewModel, id: Long?, onBack: () -> Unit, onS
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Save") }
             if (id != null) TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+        }
+    }
+}
+
+/** What's due, then everything done, across all your gear. */
+@Composable
+fun MaintenancePage(vm: PlannerViewModel, navigate: (String) -> Unit) {
+    val items by vm.equipment.collectAsState()
+    val history = rememberData(vm) {
+        query(
+            """SELECT m.*, COALESCE(NULLIF(TRIM(COALESCE(e.manufacturer, '') || ' ' || COALESCE(e.model, '')), ''), e.equipment_type) AS item
+               FROM equipment_maintenance m JOIN equipment e ON e.id = m.equipment_id ORDER BY m.service_date DESC, m.id DESC""",
+        )
+    } ?: return
+    val active = items.filter { it.status == "Active" }
+    val due = active.filter { it.nextServiceDue != null }.sortedBy { it.nextServiceDue }
+    val never = active.filter { e -> history.none { it.long("equipment_id") == e.id } }
+    ListPage(null, {}) {
+        item {
+            TileRow(
+                "Overdue" to due.count { serviceUrgency(it.nextServiceDue) == ServiceUrgency.OVERDUE }.toString(),
+                "Due soon" to due.count { serviceUrgency(it.nextServiceDue) == ServiceUrgency.DUE_SOON }.toString(),
+                "No record" to never.size.toString(),
+            )
+        }
+        if (active.isEmpty() && history.isEmpty()) item { Muted("Add your equipment first, then log its services from the item's page.") }
+        if (due.isNotEmpty()) item { Text("Next services", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
+        items(due, key = { "due-${it.id}" }) { e ->
+            RowCard(e.displayName, e.type, { navigate("equipment/${e.id}") }) {
+                Text(serviceLabel(e.nextServiceDue).orEmpty(), style = MaterialTheme.typography.bodySmall, color = urgencyColor(serviceUrgency(e.nextServiceDue)), fontWeight = FontWeight.Medium)
+            }
+        }
+        if (never.isNotEmpty()) item { Text("No service record", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
+        items(never, key = { "never-${it.id}" }) { e -> RowCard(e.displayName, e.type, { navigate("equipment/${e.id}") }) }
+        if (history.isNotEmpty()) item { Text("History", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
+        items(history, key = { "done-${it.id}" }) { m ->
+            RowCard(
+                "${m.str("item")}: ${m.str("maintenance_type")}",
+                listOfNotNull(formatShortDate(m.date("service_date")), m.str("provider"), m.dbl("cost")?.let { formatMoney(it, vm.currency) }).joinToString(" · "),
+                { navigate("equipment/${m.long("equipment_id")}") },
+            )
         }
     }
 }

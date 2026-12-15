@@ -3,7 +3,7 @@ package com.divingos.mobile.data
 import android.content.ContentValues
 import java.time.LocalDate
 
-/** Same lists as the website's TripService / TripGearService, so trips sync cleanly later. */
+/** Same lists as the website's TripService / TripGearService, so exported trips match. */
 object TripOptions {
     val STATUSES = listOf("Planning", "Confirmed", "Completed", "Cancelled")
 
@@ -81,18 +81,6 @@ data class ChecklistItem(val id: Long, val section: String, val text: String, va
 data class PackingItem(val id: Long, val name: String, val packed: Boolean)
 data class TripGear(val id: Long, val name: String, val status: String, val equipmentId: Long?)
 data class TripCost(val id: Long, val category: String, val description: String?, val amount: Double, val date: LocalDate?)
-data class CandidateSite(
-    val id: Long = 0,
-    val name: String = "",
-    val location: String? = null,
-    val maxDepthM: Double? = null,
-    val difficulty: String? = null,
-    val minCertification: String? = null,
-    val species: String? = null,
-    val notes: String? = null,
-    val selected: Boolean = false,
-)
-
 data class BudgetRow(val category: String, val planned: Double, val actual: Double)
 
 class TripRepository(private val helper: DiveDatabase) {
@@ -276,9 +264,11 @@ class TripRepository(private val helper: DiveDatabase) {
         if (amount == null || amount <= 0.0) {
             db.delete("trip_budget_categories", "trip_id = ? AND category = ?", arrayOf(tripId.toString(), category))
         } else {
-            db.insertWithOnConflict("trip_budget_categories", null, ContentValues().apply {
-                put("trip_id", tripId); put("category", category); put("planned_amount", amount)
-            }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+            // Updated in place rather than replaced, so the row keeps its uuid for the website export.
+            val values = ContentValues().apply { put("trip_id", tripId); put("category", category); put("planned_amount", amount) }
+            if (db.update("trip_budget_categories", values, "trip_id = ? AND category = ?", arrayOf(tripId.toString(), category)) == 0) {
+                db.insertOrThrow("trip_budget_categories", null, values)
+            }
         }
     }
 
@@ -300,50 +290,5 @@ class TripRepository(private val helper: DiveDatabase) {
 
     fun deleteCost(id: Long) {
         db.delete("trip_costs", "id = ?", arrayOf(id.toString()))
-    }
-
-    // ---- Candidate dive sites ----
-
-    fun sites(tripId: Long): List<CandidateSite> = helper.readableDatabase.rawQuery(
-        "SELECT * FROM trip_candidate_sites WHERE trip_id = ? ORDER BY is_selected DESC, id", arrayOf(tripId.toString()),
-    ).use { c ->
-        generateSequence {
-            if (!c.moveToNext()) null else CandidateSite(
-                id = c.long("id"),
-                name = c.str("name").orEmpty(),
-                location = c.str("location_text"),
-                maxDepthM = c.dbl("max_depth_m"),
-                difficulty = c.str("difficulty_level"),
-                minCertification = c.str("min_certification"),
-                species = c.str("signature_species"),
-                notes = c.str("notes"),
-                selected = c.bool("is_selected"),
-            )
-        }.toList()
-    }
-
-    fun saveSite(tripId: Long, site: CandidateSite) {
-        val values = ContentValues().apply {
-            put("trip_id", tripId)
-            put("name", site.name.trim())
-            put("location_text", site.location.clean())
-            put("max_depth_m", site.maxDepthM)
-            put("difficulty_level", site.difficulty.clean())
-            put("min_certification", site.minCertification.clean())
-            put("signature_species", site.species.clean())
-            put("notes", site.notes.clean())
-            put("is_selected", if (site.selected) 1 else 0)
-        }
-        if (site.id == 0L) db.insertOrThrow("trip_candidate_sites", null, values)
-        else db.update("trip_candidate_sites", values, "id = ?", arrayOf(site.id.toString()))
-    }
-
-    /** Unlike the website (one pick), several sites can be on the plan — a trip usually dives more than one. */
-    fun setSiteSelected(id: Long, selected: Boolean) {
-        db.update("trip_candidate_sites", ContentValues().apply { put("is_selected", if (selected) 1 else 0) }, "id = ?", arrayOf(id.toString()))
-    }
-
-    fun deleteSite(id: Long) {
-        db.delete("trip_candidate_sites", "id = ?", arrayOf(id.toString()))
     }
 }

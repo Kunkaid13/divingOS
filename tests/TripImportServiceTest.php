@@ -19,6 +19,7 @@ final class TripImportServiceTest extends TestCase
 {
     private int $userId;
     private int $accountId;
+    private string $sqlMode;
 
     private const PLAN = <<<'MD'
 # divingOS trip planning template
@@ -127,6 +128,9 @@ MD;
     protected function setUp(): void
     {
         $pdo = Connection::pdo();
+        // Hosting MySQL usually runs in strict mode; make sure nothing relies on lenient casts.
+        $this->sqlMode = (string) $pdo->query('SELECT @@SESSION.sql_mode')->fetchColumn();
+        $pdo->exec("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO'");
         $pdo->prepare('INSERT INTO users (email, password_hash, name, created_at) VALUES (?, ?, ?, NOW())')
             ->execute(['tripimport+' . bin2hex(random_bytes(6)) . '@example.test', password_hash('x', PASSWORD_DEFAULT), 'Trip Import']);
         $this->userId = (int) $pdo->lastInsertId();
@@ -151,6 +155,7 @@ MD;
         $pdo->prepare('DELETE FROM dive_sites WHERE account_id = ?')->execute([$this->accountId]);
         $pdo->prepare('DELETE FROM accounts WHERE id = ?')->execute([$this->accountId]);
         $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$this->userId]);
+        $pdo->exec('SET SESSION sql_mode = ' . $pdo->quote($this->sqlMode));
     }
 
     public function testParsesTheTemplate(): void
@@ -161,7 +166,7 @@ MD;
         $this->assertSame('Confirmed', $d['trip']['status']);
         $this->assertSame('2026-12-18', $d['trip']['start_date']);
         $this->assertSame('Pinnacles with the bull sharks', $d['trip']['dream_dive']);
-        $this->assertSame("Border opens at 07:30\nBring cash for the park fee", $d['trip']['notes']);
+        $this->assertSame("Border opens at 07:30\nBring cash for the park fee\nFavourite colour: blue", $d['trip']['notes']);
         $this->assertTrue($d['trip']['dan_membership_active']);
         $this->assertSame(12500.5, $d['trip']['current_savings']);
         $this->assertSame(0.0, $d['trip']['flight_cost']);
@@ -183,7 +188,7 @@ MD;
         $this->assertSame(['owned', 'rent', 'purchase'], array_column($d['gear'], 'status'));
         $this->assertSame(['Sunscreen', 'Dry bag'], $d['packing']);
         $this->assertSame([['section' => 'Booking Phase', 'item_text' => 'Book border crossing slot']], $d['checklist']);
-        $this->assertContains('Not recognised: "Favourite colour"', $d['warnings']);
+        $this->assertContains('Kept in the trip notes: Favourite colour', $d['warnings']);
     }
 
     public function testMoneyAndDates(): void

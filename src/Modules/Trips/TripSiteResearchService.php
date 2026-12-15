@@ -54,7 +54,7 @@ final class TripSiteResearchService
         foreach (self::FIELDS as $field) {
             $raw = $input[$field] ?? null;
             if (in_array($field, self::BOOL_FIELDS, true)) {
-                $values[$field] = !($raw === null || $raw === '' || $raw === '0');
+                $values[$field] = ($raw === null || $raw === '' || $raw === '0') ? 0 : 1;
                 continue;
             }
             if ($raw === null || trim((string) $raw) === '') {

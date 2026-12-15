@@ -31,7 +31,7 @@ final class TripAccommodationService
             return null;
         }
         $type = in_array($input['type'] ?? null, self::TYPES, true) ? $input['type'] : self::TYPES[0];
-        $bool = static fn ($v) => !($v === null || $v === '' || $v === '0');
+        $bool = static fn ($v) => ($v === null || $v === '' || $v === '0') ? 0 : 1; // ints: strict MySQL rejects a bound false
         $price = $input['price'] ?? null;
 
         $pdo = Connection::pdo();

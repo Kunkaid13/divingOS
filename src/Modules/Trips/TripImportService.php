@@ -100,6 +100,21 @@ final class TripImportService
         'insurance_cancellation_coverage', 'passport_valid', 'passport_copies_stored', 'visa_required', 'would_return',
         'is_selected', 'marine_protected_area', 'dive_package_included', 'kitchen_available', 'breakfast_included',
     ];
+    /** varchar limits per part, and the text field that receives anything longer. */
+    private const LIMITS = [
+        'trip' => ['overflow' => 'notes', 'name' => 150, 'destination' => 150, 'country' => 100, 'region' => 100, 'dive_operator' => 150,
+            'travel_companions' => 255, 'alternative_destination' => 150, 'best_time_to_visit' => 100, 'departure_airport' => 100,
+            'arrival_airport' => 100, 'airline' => 100, 'luggage_allowance' => 150, 'dive_gear_allowance' => 150,
+            'required_certification' => 100, 'required_specialties' => 255, 'recent_diving_requirement' => 150, 'dan_coverage_type' => 100,
+            'travel_insurance_provider' => 150, 'insurance_policy_number' => 100, 'insurance_coverage_dates' => 150, 'visa_type' => 100,
+            'visa_status' => 100, 'backup_payment_method' => 150],
+        'sites' => ['overflow' => 'interesting_facts', 'name' => 150, 'location_text' => 150, 'dive_type' => 100, 'current_strength' => 100,
+            'surface_conditions' => 150, 'difficulty_level' => 50, 'best_season' => 100, 'min_certification' => 100,
+            'special_training_required' => 150, 'vessel_name' => 150, 'sinking_reason' => 255, 'conservation_status' => 100],
+        'accommodation' => ['overflow' => 'pros', 'name' => 150, 'distance_to_dive_sites' => 150],
+        'destinations' => ['overflow' => 'notes', 'name' => 150, 'best_time_to_visit' => 100],
+    ];
+
     private const MONEY_FIELDS = ['flight_cost', 'emergency_fund_amount', 'current_savings', 'price'];
     private const DATE_FIELDS = ['start_date', 'end_date', 'dan_coverage_expiry', 'passport_expiry', 'visa_deadline'];
     private const INT_FIELDS = ['min_logged_dives_required', 'recommended_logged_dives', 'final_rating', 'min_logged_dives', 'year_built', 'year_sunk'];
@@ -119,7 +134,7 @@ final class TripImportService
     public static function parse(string $text): array
     {
         $out = ['trip' => [], 'destinations' => [], 'sites' => [], 'accommodation' => [], 'budget' => [], 'costs' => [],
-                'gear' => [], 'packing' => [], 'checklist' => [], 'warnings' => []];
+                'gear' => [], 'packing' => [], 'checklist' => [], 'warnings' => [], 'extra_notes' => []];
 
         $section = 'trip';
         $block = null;          // index into $out[$section] for block sections
@@ -175,13 +190,14 @@ final class TripImportService
             }
             $table = null;
 
-            // Indented lines under a field continue its value ("Notes:" followed by lines).
-            if ($lastRef !== null && preg_match('/^\s{2,}\S/', $line) && !preg_match('/^\s*(?:[-*•]|\d+[.)])\s/u', $line)) {
+            // Indented lines under a field continue its value ("Notes:" followed by lines or sub-bullets).
+            if ($lastRef !== null && preg_match('/^\s{2,}\S/', $line)) {
+                $piece = preg_match('/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/u', $line, $sub) ? '• ' . self::clean($sub[1]) : self::clean($trim);
                 [$sec, $idx, $field] = $lastRef;
                 if ($idx === null) {
-                    $out['trip'][$field] = ltrim(($out['trip'][$field] ?? '') . "\n" . self::clean($trim));
+                    $out['trip'][$field] = ltrim(($out['trip'][$field] ?? '') . "\n" . $piece);
                 } else {
-                    $out[$sec][$idx][$field] = ltrim(($out[$sec][$idx][$field] ?? '') . "\n" . self::clean($trim));
+                    $out[$sec][$idx][$field] = ltrim(($out[$sec][$idx][$field] ?? '') . "\n" . $piece);
                 }
                 continue;
             }
@@ -196,7 +212,7 @@ final class TripImportService
 
                 if (isset($blockSections[$section])) {
                     $map = $blockSections[$section];
-                    if (isset($map[$key])) {
+                    if (isset($map[$key]) && !($block === null && $map[$key] !== 'name' && isset(self::TRIP_KEYS[$key]))) {
                         $field = $map[$key];
                         if ($block === null || ($field === 'name' && ($out[$section][$block]['name'] ?? '') !== '' && $value !== '')) {
                             $out[$section][] = [];
@@ -222,12 +238,19 @@ final class TripImportService
                     $lastRef = ['trip', null, self::TRIP_KEYS[$key]];
                     continue;
                 }
-                if ($value === '') {
-                    $lastRef = null; // a label such as "Wreck sites only:"
+                if (!in_array($section, ['packing', 'checklist', 'gear'], true)) {
+                    $label = trim(self::clean($kv[1]));
+                    if ($value === '' && preg_match('/^(wreck sites only|spending already done)/i', $label)) {
+                        $lastRef = null; // template labels
+                        continue;
+                    }
+                    // Anything else the template doesn't have a field for is kept in the trip notes.
+                    $out['trip']['notes'] = ltrim(($out['trip']['notes'] ?? '') . "\n" . $label . ':' . ($value !== '' ? ' ' . $value : ''));
+                    $out['extra_notes'][] = $label;
+                    $lastRef = ['trip', null, 'notes'];
                     continue;
                 }
-                if (!in_array($section, ['packing', 'checklist', 'gear', 'budget'], true)) {
-                    $out['warnings'][] = 'Not recognised: "' . trim($kv[1]) . '"';
+                if ($value === '') {
                     $lastRef = null;
                     continue;
                 }
@@ -325,7 +348,7 @@ final class TripImportService
     /** Converts raw strings to typed values and collects warnings. */
     private static function normalise(array $out): array
     {
-        $out['trip'] = self::typed($out['trip'], $out['warnings']);
+        $out['trip'] = self::fit(self::typed($out['trip'], $out['warnings'], 'notes'), 'trip');
         foreach (['destinations', 'sites', 'accommodation'] as $section) {
             $rows = [];
             foreach ($out[$section] as $row) {
@@ -336,7 +359,7 @@ final class TripImportService
                     }
                     continue;
                 }
-                $typed = self::typed($row, $out['warnings']);
+                $typed = self::fit(self::typed($row, $out['warnings'], self::LIMITS[$section]['overflow']), $section);
                 if ($section === 'destinations') {
                     foreach (TripDestinationService::RATING_FIELDS as $field) {
                         if (isset($typed[$field])) {
@@ -360,13 +383,45 @@ final class TripImportService
             $out['trip']['final_rating'] = max(1, min(5, (int) $out['trip']['final_rating']));
         }
         $out['packing'] = array_values(array_unique(array_filter(array_map('trim', $out['packing']))));
+        if ($out['extra_notes'] !== []) {
+            $out['warnings'][] = 'Kept in the trip notes: ' . implode(', ', array_slice(array_unique($out['extra_notes']), 0, 8)) . (count(array_unique($out['extra_notes'])) > 8 ? ' and ' . (count(array_unique($out['extra_notes'])) - 8) . ' more' : '');
+        }
+        unset($out['extra_notes']);
         $out['warnings'] = array_values(array_unique($out['warnings']));
 
         return $out;
     }
 
-    private static function typed(array $row, array &$warnings): array
+    /** Shortens values to their column size; the full text is kept in the part's long text field. */
+    private static function fit(array $row, string $part): array
     {
+        $limits = self::LIMITS[$part];
+        $overflow = $limits['overflow'];
+        foreach ($row as $field => $value) {
+            if (!is_string($value) || !isset($limits[$field]) || $field === 'overflow' || mb_strlen($value) <= $limits[$field]) {
+                continue;
+            }
+            $cut = mb_substr($value, 0, $limits[$field] - 1);
+            $cut = (mb_strrpos($cut, ' ') > $limits[$field] * 0.6 ? mb_substr($cut, 0, (int) mb_strrpos($cut, ' ')) : $cut);
+            $row[$field] = rtrim($cut, ' ,;.') . '…';
+            $row[$overflow] = ltrim(($row[$overflow] ?? '') . "\n" . self::label($field) . ': ' . $value);
+        }
+
+        return $row;
+    }
+
+    private static function label(string $field): string
+    {
+        $names = ['difficulty_level' => 'Difficulty', 'min_certification' => 'Minimum certification', 'location_text' => 'Location',
+            'min_logged_dives' => 'Minimum logged dives', 'min_logged_dives_required' => 'Minimum logged dives',
+            'recommended_logged_dives' => 'Recommended logged dives', 'distance_to_dive_sites' => 'Distance to dive sites'];
+
+        return $names[$field] ?? ucfirst(str_replace('_', ' ', preg_replace('/_(notes|m|c)$/', '', $field) ?? $field));
+    }
+
+    private static function typed(array $row, array &$warnings, string $overflowField = 'notes'): array
+    {
+        $overflowText = [];
         foreach ($row as $field => $value) {
             $value = trim((string) $value);
             if ($value === '' || in_array(strtolower($value), ['-', '—', 'n/a', 'na', 'tbc', 'tbd', 'r', 'none'], true)) {
@@ -386,6 +441,9 @@ final class TripImportService
             } elseif (in_array($field, self::INT_FIELDS, true)) {
                 $number = self::number($value);
                 $row[$field] = $number === null ? null : (int) $number;
+                if ($number === null || !preg_match('/^\D{0,3}\d+\D{0,6}$/u', $value)) {
+                    $overflowText[] = self::label($field) . ': ' . $value; // "Confirm with operator" etc.
+                }
             } elseif (in_array($field, self::DECIMAL_FIELDS, true)) {
                 $row[$field] = self::number($value);
             } else {
@@ -394,6 +452,10 @@ final class TripImportService
             if ($row[$field] === null) {
                 unset($row[$field]);
             }
+        }
+        if ($overflowText !== []) {
+            $target = $overflowField;
+            $row[$target] = ltrim(($row[$target] ?? '') . "\n" . implode("\n", $overflowText));
         }
 
         return $row;
@@ -592,6 +654,7 @@ final class TripImportService
         $want = static fn (string $part) => in_array($part, $parts, true);
         $added = ['details' => 0, 'destinations' => 0, 'sites' => 0, 'accommodation' => 0, 'budget' => 0, 'costs' => 0, 'gear' => 0, 'packing' => 0, 'checklist' => 0];
 
+        $picked = [];
         $pdo = Connection::pdo();
         $pdo->beginTransaction();
         try {
@@ -630,8 +693,9 @@ final class TripImportService
                         continue;
                     }
                     $new = TripDestinationService::add($tripId, $row);
-                    if ($new !== null && !empty($row['is_selected'])) {
-                        TripDestinationService::select((int) $new['id'], $tripId);
+                    if ($new !== null && !empty($row['is_selected']) && empty($picked['TripDestinationService'])) {
+                        TripDestinationService::select((int) $new['id'], $tripId); // only one can be chosen: the first marked wins
+                        $picked['TripDestinationService'] = true;
                     }
                     $added['destinations'] += $new !== null ? 1 : 0;
                 }
@@ -649,8 +713,9 @@ final class TripImportService
                         $row[$b] = !empty($row[$b]) ? '1' : '0';
                     }
                     $new = TripSiteResearchService::add($tripId, $row);
-                    if ($new !== null && !empty($row['is_selected'])) {
-                        TripSiteResearchService::select((int) $new['id'], $tripId);
+                    if ($new !== null && !empty($row['is_selected']) && empty($picked['TripSiteResearchService'])) {
+                        TripSiteResearchService::select((int) $new['id'], $tripId); // only one can be chosen: the first marked wins
+                        $picked['TripSiteResearchService'] = true;
                     }
                     $added['sites'] += $new !== null ? 1 : 0;
                 }
@@ -666,8 +731,9 @@ final class TripImportService
                         $row[$b] = !empty($row[$b]) ? '1' : '0';
                     }
                     $new = TripAccommodationService::add($tripId, $row);
-                    if ($new !== null && !empty($row['is_selected'])) {
-                        TripAccommodationService::select((int) $new['id'], $tripId);
+                    if ($new !== null && !empty($row['is_selected']) && empty($picked['TripAccommodationService'])) {
+                        TripAccommodationService::select((int) $new['id'], $tripId); // only one can be chosen: the first marked wins
+                        $picked['TripAccommodationService'] = true;
                     }
                     $added['accommodation'] += $new !== null ? 1 : 0;
                 }

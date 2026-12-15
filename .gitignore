@@ -5,6 +5,8 @@
 !/storage/media/.gitkeep
 /storage/logs/*
 !/storage/logs/.gitkeep
+# Uploaded files waiting for review: personal logbook data
+/storage/imports/
 .phpunit.result.cache
 
 # WordPress install (WP/) — secrets, runtime data and composer output

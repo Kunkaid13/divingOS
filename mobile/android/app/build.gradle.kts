@@ -12,8 +12,13 @@ android {
         applicationId = "com.divingos.mobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.3.0"
+
+        // Where the app looks for updates. -PupdateUrl=http://10.0.2.2:8124/ points a test build at this computer.
+        val updateUrl = providers.gradleProperty("updateUrl").getOrElse("https://raw.githubusercontent.com/Kunkaid13/divingOS/main/mobile/release/")
+        buildConfigField("String", "UPDATE_URL", "\"$updateUrl\"")
+        manifestPlaceholders["cleartext"] = updateUrl.startsWith("http://").toString()
 
         externalNativeBuild {
             cmake {
@@ -27,7 +32,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Same key as the debug builds already on phones: Android only updates an app signed with the key it was installed with.
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -46,6 +54,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

@@ -261,7 +261,7 @@ final class TripService
         $str = static fn ($v) => $v === null || trim((string) $v) === '' ? null : trim((string) $v);
         $dec = static fn ($v) => $v === null || trim((string) $v) === '' ? null : (float) $v;
         $int = static fn ($v) => $v === null || trim((string) $v) === '' ? null : (int) $v;
-        $bool = static fn ($v) => !($v === null || $v === '' || $v === '0');
+        $bool = static fn ($v) => ($v === null || $v === '' || $v === '0') ? 0 : 1; // ints: strict MySQL rejects a bound false
 
         return [
             'name' => $str($input['name'] ?? null),

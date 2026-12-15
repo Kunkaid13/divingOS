@@ -1,5 +1,6 @@
 package com.divingos.mobile.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,8 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,13 +25,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,14 +41,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.divingos.mobile.data.Dive
+import com.divingos.mobile.data.Forms
+
+private val LOGBOOK_FIELDS = setOf("dive_type", "access_type", "entry_method", "buddy", "dive_master", "air_temp_c", "visibility_m", "current", "swell", "surface_conditions", "ppo2")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiveDetailScreen(vm: AppViewModel, diveId: Long, onBack: () -> Unit) {
+fun DiveDetailScreen(vm: AppViewModel, planner: PlannerViewModel, diveId: Long, onBack: () -> Unit, navigate: (String) -> Unit) {
+    val version by planner.version.collectAsState()
+    val species = rememberData(planner, diveId) { diveSpecies(diveId) }.orEmpty()
+    val gear = rememberData(planner, diveId) { diveGear(diveId) }.orEmpty()
     var dive by remember { mutableStateOf<Dive?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    LaunchedEffect(diveId) {
+    LaunchedEffect(diveId, version) {
         dive = vm.loadDive(diveId)
         loaded = true
     }
@@ -57,7 +64,10 @@ fun DiveDetailScreen(vm: AppViewModel, diveId: Long, onBack: () -> Unit) {
             TopAppBar(
                 title = { Text(dive?.let { "Dive #${it.number}" } ?: "Dive") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-                actions = { IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, "Delete dive") } },
+                actions = {
+                    IconButton(onClick = { navigate("dive-edit/$diveId") }) { Icon(Icons.Outlined.Edit, "Edit dive") }
+                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, "Delete dive") }
+                },
             )
         },
     ) { padding ->
@@ -75,7 +85,7 @@ fun DiveDetailScreen(vm: AppViewModel, diveId: Long, onBack: () -> Unit) {
             Column {
                 Text(formatDate(d.startedAt), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    listOf(formatTime(d.startedAt), d.computer).filter { it.isNotEmpty() }.joinToString(" · "),
+                    listOf(d.site.orEmpty(), if (d.hasTime) formatTime(d.startedAt) else "", d.computer).filter { it.isNotEmpty() }.joinToString(" · "),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -91,11 +101,12 @@ fun DiveDetailScreen(vm: AppViewModel, diveId: Long, onBack: () -> Unit) {
                 StatTile("End", formatBar(d.endPressureBar), Modifier.weight(1f))
             }
 
-            SectionCard("Profile") { ProfileChart(d.samples) }
+            if (!d.isManual) SectionCard("Profile") { ProfileChart(d.samples) }
 
             SectionCard("Gas & conditions") {
-                Detail("Gas", d.gasMixes.joinToString(", ") { it.label }.ifEmpty { "—" })
-                d.tanks.firstOrNull()?.volumeL?.let { Detail("Cylinder", String.format("%.0f L", it)) }
+                Detail("Gas", d.extra.str("gas_type")?.let { g -> if (g == "Nitrox") "Nitrox ${d.oxygenPercent ?: ""}".trim() else g } ?: d.breathableMixes.joinToString(", ") { it.label }.ifEmpty { "—" })
+                d.cylinderSize?.let { Detail("Cylinder", "${FormState.number(it)} ${if (d.cylinderUnit == "cuft") "cu ft" else "L"}") }
+                d.sacLpm?.let { Detail("Air use (SAC)", String.format("%.1f L/min", it)) }
                 Detail("Water type", d.water?.replaceFirstChar { it.uppercase() } ?: "—")
                 Detail("Mode", when (d.diveMode) {
                     "oc" -> "Open circuit"
@@ -110,13 +121,30 @@ fun DiveDetailScreen(vm: AppViewModel, diveId: Long, onBack: () -> Unit) {
                 if (alarms.isNotEmpty()) Detail("Events", alarms.joinToString(", ") { it.replace('_', ' ') })
             }
 
-            DetailsEditor(d) { site, notes ->
-                vm.saveDetails(d.id, site, notes)
-                dive = d.copy(site = site.ifBlank { null }, notes = notes.ifBlank { null })
+            val typed = Forms.DIVE.filter { it.key in LOGBOOK_FIELDS }
+            if (hasAny(typed, d.extra) || d.notes != null) {
+                SectionCard("Logbook") {
+                    RecordDetails(typed, d.extra, planner.currency)
+                    LabelValue("Notes", d.notes)
+                }
+            } else {
+                OutlinedButton(onClick = { navigate("dive-edit/$diveId") }, modifier = Modifier.fillMaxWidth()) { Text("Add site, buddy, conditions and notes") }
             }
+            d.extra.long("dive_site_id")?.let { site -> TextButton(onClick = { navigate("site/$site") }) { Text("Open ${d.site}") } }
+            if (species.isNotEmpty()) {
+                SectionCard("Species seen") {
+                    species.forEach { s -> Text(s.str("common_name").orEmpty(), Modifier.fillMaxWidth().clickable { navigate("species/${s.id}") }.padding(vertical = 4.dp)) }
+                }
+            }
+            if (gear.isNotEmpty()) {
+                SectionCard("Gear used") {
+                    gear.forEach { g -> Text("${g.str("equipment_type")}: ${listOfNotNull(g.str("manufacturer"), g.str("model")).joinToString(" ")}".removeSuffix(": ")) }
+                }
+            }
+            SignaturesCard(planner, d)
 
             Text(
-                "Imported from ${d.computer}${d.deviceSerial?.let { " (serial $it)" } ?: ""}",
+                if (d.isManual) "Logged by hand" else "Imported from ${d.computer}${d.deviceSerial?.let { " (serial $it)" } ?: ""}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -128,12 +156,11 @@ fun DiveDetailScreen(vm: AppViewModel, diveId: Long, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete this dive?") },
-            text = { Text("It is removed from the phone. Importing from the computer again will bring it back.") },
+            text = { Text("It is removed from the phone, with its sightings and signatures. A dive from a computer can be imported again; one logged by hand can't.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    vm.deleteDive(diveId)
-                    onBack()
+                    planner.write(onDone = { planner.divesChanged(); onBack() }) { planner.store.delete("dives", diveId) }
                 }) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
@@ -146,17 +173,5 @@ private fun Detail(label: String, value: String) {
     Row(Modifier.fillMaxWidth()) {
         Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun DetailsEditor(dive: Dive, onSave: (String, String) -> Unit) {
-    var site by remember(dive.id) { mutableStateOf(dive.site.orEmpty()) }
-    var notes by remember(dive.id) { mutableStateOf(dive.notes.orEmpty()) }
-    val changed = site != dive.site.orEmpty() || notes != dive.notes.orEmpty()
-    SectionCard("Site & notes") {
-        OutlinedTextField(site, { site = it }, label = { Text("Dive site") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { onSave(site, notes) }, enabled = changed, modifier = Modifier.align(Alignment.End)) { Text("Save") }
     }
 }

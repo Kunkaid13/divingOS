@@ -19,7 +19,13 @@
   <?php endif; ?>
 
   <div class="card">
-    <h2 class="mt-0">Supported formats</h2>
+    <h2 class="mt-0">From the divingOS phone app</h2>
+    <p>Dives, sites, trips, species, gear, certifications and goals from your phone, in one file.</p>
+    <a href="<?= e(app_url('app-import')) ?>" class="btn btn-secondary"><?= icon('upload') ?> Import from the phone app</a>
+  </div>
+
+  <div class="card">
+    <h2 class="mt-0">From another logbook app</h2>
     <p>DiveMate — export your logbook from the app as a zip (Settings → Backup/Export). The zip should contain a <code>.ddb</code> database and, if you have them, your signature/photo files.</p>
 
     <form method="post" action="<?= e(app_url('dives/import')) ?>" enctype="multipart/form-data">

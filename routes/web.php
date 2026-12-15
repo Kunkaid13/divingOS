@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use DivingOS\Admin\AdminController;
 use DivingOS\Admin\SpeciesReviewController;
+use DivingOS\Controllers\Web\AppImportController;
 use DivingOS\Controllers\Web\AuthController;
 use DivingOS\Controllers\Web\BucketListController;
 use DivingOS\Controllers\Web\CertificationController;
@@ -70,6 +71,14 @@ return function (Router $router): void {
     $router->post('/dives/{id}/delete', [DiveController::class, 'destroy'], $diveModule);
     $router->post('/dives/{id}/signature', [DiveController::class, 'saveSignature'], $diveModule);
     $router->post('/dives/{id}/signature/{role}/delete', [DiveController::class, 'deleteSignature'], $diveModule);
+
+    // The phone app's export file (dives, sites, trips, species, gear, progress).
+    $router->get('/app-import', [AppImportController::class, 'show'], $diveModule);
+    $router->post('/app-import', [AppImportController::class, 'upload'], $diveModule);
+    $router->post('/app-import/export', [AppImportController::class, 'export'], $diveModule);
+    $router->get('/app-import/{token}', [AppImportController::class, 'preview'], $diveModule);
+    $router->post('/app-import/{token}/commit', [AppImportController::class, 'commit'], $diveModule);
+    $router->post('/app-import/{token}/cancel', [AppImportController::class, 'cancel'], $diveModule);
 
     $siteModule = [[RequireModule::class, 'dive.sites']];
     $router->get('/dive-sites', [DiveSiteController::class, 'index'], $siteModule);

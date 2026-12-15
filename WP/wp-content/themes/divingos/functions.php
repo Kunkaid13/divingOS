@@ -7,7 +7,7 @@
 
 defined('ABSPATH') || exit;
 
-define('DIVINGOS_THEME_VERSION', '0.3.4');
+define('DIVINGOS_THEME_VERSION', '0.3.5');
 
 add_action('after_setup_theme', static function (): void {
     add_theme_support('divingos');

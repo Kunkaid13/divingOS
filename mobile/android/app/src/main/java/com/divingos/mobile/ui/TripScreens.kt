@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -35,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -57,8 +57,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.divingos.mobile.data.CandidateSite
 import com.divingos.mobile.data.EquipmentItem
+import com.divingos.mobile.data.Field
+import com.divingos.mobile.data.Forms
+import com.divingos.mobile.data.Record
 import com.divingos.mobile.data.Trip
 import com.divingos.mobile.data.TripOptions
 import java.time.LocalDate
@@ -80,14 +82,13 @@ private fun countdown(trip: Trip): String? {
 
 // ============================================================ list
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TripListScreen(vm: PlannerViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit) {
+fun TripList(vm: PlannerViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit) {
     val trips by vm.trips.collectAsState()
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Trips") }) },
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
-            if (trips.isNotEmpty()) ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Plan a trip") })
+            if (trips.isNotEmpty()) ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Filled.Add, "Plan a trip") }, text = { Text("Plan a trip") })
         },
     ) { padding ->
         if (trips.isEmpty()) {
@@ -198,11 +199,11 @@ fun TripEditScreen(vm: PlannerViewModel, id: Long?, onBack: () -> Unit, onSaved:
 
 // ============================================================ detail
 
-private val TABS = listOf("Overview", "Checklist", "Gear & packing", "Budget", "Dive sites")
+private val TABS = listOf("Overview", "Checklist", "Gear & packing", "Budget", "Dive sites", "Options")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TripDetailScreen(vm: PlannerViewModel, id: Long, onBack: () -> Unit, onEdit: () -> Unit, onOpenDive: (Long) -> Unit) {
+fun TripDetailScreen(vm: PlannerViewModel, id: Long, onBack: () -> Unit, onEdit: () -> Unit, onEditDetails: () -> Unit, onOpenDive: (Long) -> Unit) {
     val version by vm.version.collectAsState()
     var detail by remember { mutableStateOf<TripDetail?>(null) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -224,18 +225,19 @@ fun TripDetailScreen(vm: PlannerViewModel, id: Long, onBack: () -> Unit, onEdit:
         val d = detail ?: return@Scaffold
         Column(Modifier.padding(padding)) {
             PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
-                TABS.forEachIndexed { i, title -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title) }) }
+                TABS.forEachIndexed { i, title -> Tab(selected = tab == i, onClick = { tab = i }, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, text = { Text(title) }) }
             }
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when (tab) {
-                    0 -> OverviewTab(d, vm.currency, onOpenDive)
+                    0 -> OverviewTab(d, vm.currency, onOpenDive, onEditDetails)
                     1 -> ChecklistTab(vm, d)
                     2 -> GearTab(vm, d)
                     3 -> BudgetTab(vm, d)
-                    else -> SitesTab(vm, d)
+                    4 -> SitesTab(vm, d)
+                    else -> OptionsTab(vm, d)
                 }
                 Spacer(Modifier.padding(24.dp))
             }
@@ -251,7 +253,7 @@ fun TripDetailScreen(vm: PlannerViewModel, id: Long, onBack: () -> Unit, onEdit:
 }
 
 @Composable
-private fun OverviewTab(d: TripDetail, currency: String, onOpenDive: (Long) -> Unit) {
+private fun OverviewTab(d: TripDetail, currency: String, onOpenDive: (Long) -> Unit, onEditDetails: () -> Unit) {
     val t = d.trip
     val planned = d.budget.sumOf { it.planned }
     val spent = d.budget.sumOf { it.actual }
@@ -297,6 +299,10 @@ private fun OverviewTab(d: TripDetail, currency: String, onOpenDive: (Long) -> U
             }
         }
     }
+    Forms.TRIP_DETAILS.groupBy { it.section }.forEach { (section, fields) ->
+        if (hasAny(fields, d.record)) SectionCard(section) { RecordDetails(fields, d.record, currency) }
+    }
+    OutlinedButton(onClick = onEditDetails, modifier = Modifier.fillMaxWidth()) { Text("Flights, insurance, documents and more") }
     LabelValue("Notes", t.notes)
 }
 
@@ -472,40 +478,97 @@ private fun BudgetTab(vm: PlannerViewModel, d: TripDetail) {
     }
 }
 
-@Composable
-private fun SitesTab(vm: PlannerViewModel, d: TripDetail) {
-    var editing by remember { mutableStateOf<CandidateSite?>(null) }
-    if (d.sites.isEmpty()) {
-        Text("List the dive sites you're considering — depth, difficulty, certification and what lives there.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+/** Puts one option forward. The website allows one choice per trip for destinations and places to stay. */
+private fun PlannerViewModel.choose(table: String, tripId: Long, id: Long, chosen: Boolean) = write {
+    store.transaction {
+        store.exec("UPDATE $table SET is_selected = 0 WHERE trip_id = ?", tripId)
+        if (chosen) store.save(table, id, mapOf("is_selected" to true))
     }
-    d.sites.forEach { s ->
+}
+
+/** A list of things being compared: tick, edit, delete, add. */
+@Composable
+private fun OptionCards(
+    vm: PlannerViewModel, table: String, tripId: Long, rows: List<Record>, fields: List<Field>, hint: String, addLabel: String,
+    onTick: (Record, Boolean) -> Unit, ticked: String, unticked: String, summary: @Composable (Record) -> Unit = {},
+) {
+    var editing by remember { mutableStateOf<Record?>(null) }
+    var removing by remember { mutableStateOf<Record?>(null) }
+    if (rows.isEmpty()) Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    rows.forEach { r ->
         SectionCard(null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = s.selected, onCheckedChange = { checked -> vm.write { vm.tripRepo.setSiteSelected(s.id, checked) } })
+                Checkbox(checked = r.bool("is_selected"), onCheckedChange = { onTick(r, it) })
                 Column(Modifier.weight(1f)) {
-                    Text(s.name, fontWeight = FontWeight.SemiBold)
-                    Text(if (s.selected) "On the plan" else "Considering", style = MaterialTheme.typography.labelSmall,
-                        color = if (s.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(r.str("name").orEmpty(), fontWeight = FontWeight.SemiBold)
+                    Text(if (r.bool("is_selected")) ticked else unticked, style = MaterialTheme.typography.labelSmall,
+                        color = if (r.bool("is_selected")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = { editing = s }) { Icon(Icons.Outlined.Edit, "Edit site") }
-                IconButton(onClick = { vm.write { vm.tripRepo.deleteSite(s.id) } }) { Icon(Icons.Outlined.Delete, "Remove site", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onClick = { editing = r }) { Icon(Icons.Outlined.Edit, "Edit ${r.str("name")}") }
+                IconButton(onClick = { removing = r }) { Icon(Icons.Outlined.Delete, "Remove ${r.str("name")}", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            LabelValue("Location", s.location)
-            LabelValue("Max depth", s.maxDepthM?.let { formatDepth(it) })
-            LabelValue("Difficulty", s.difficulty)
-            LabelValue("Minimum certification", s.minCertification)
-            LabelValue("Marine life", s.species)
-            LabelValue("Notes", s.notes)
+            summary(r)
+            RecordDetails(fields.drop(1), r, vm.currency)
         }
     }
-    OutlinedButton(onClick = { editing = CandidateSite() }, modifier = Modifier.fillMaxWidth()) { Text("Add a dive site") }
+    OutlinedButton(onClick = { editing = Record.EMPTY }, modifier = Modifier.fillMaxWidth()) { Text(addLabel) }
+    editing?.let { r ->
+        FormDialog(if (r.id == 0L) addLabel else "Edit", fields, r, vm.currency, onDismiss = { editing = null }) { values ->
+            editing = null
+            vm.write { vm.store.save(table, r.id, values + ("trip_id" to tripId)) }
+        }
+    }
+    removing?.let { r ->
+        ConfirmDeleteDialog("Remove ${r.str("name")}?", "Everything you noted about it is removed from this trip.", onConfirm = {
+            removing = null
+            vm.write { vm.store.delete(table, r.id) }
+        }, onDismiss = { removing = null })
+    }
+}
 
-    editing?.let { site ->
-        SiteDialog(site, onDismiss = { editing = null }) { updated ->
-            vm.write(onDone = { editing = null }) { vm.tripRepo.saveSite(d.trip.id, updated) }
+@Composable
+private fun OptionsTab(vm: PlannerViewModel, d: TripDetail) {
+    Text("Destinations", style = MaterialTheme.typography.titleMedium)
+    OptionCards(vm, "trip_destination_options", d.trip.id, d.destinations, Forms.DESTINATION, "Score the places you're choosing between, from 1 to 10.", "Add a destination",
+        onTick = { r, on -> vm.choose("trip_destination_options", d.trip.id, r.id, on) }, ticked = "Chosen", unticked = "Considering") { r ->
+        val scores = Forms.RATINGS.mapNotNull { r.int(it.key) }
+        if (scores.isNotEmpty()) Text("Total ${scores.sum()} of ${scores.size * 10}", fontWeight = FontWeight.SemiBold)
+    }
+    HorizontalDivider()
+    Text("Places to stay", style = MaterialTheme.typography.titleMedium)
+    OptionCards(vm, "trip_accommodation_options", d.trip.id, d.accommodation, Forms.ACCOMMODATION, "Compare prices, kitchens and distance to the dive sites.", "Add a place to stay",
+        onTick = { r, on -> vm.choose("trip_accommodation_options", d.trip.id, r.id, on) }, ticked = "Chosen", unticked = "Considering")
+}
+
+@Composable
+private fun SitesTab(vm: PlannerViewModel, d: TripDetail) {
+    val mySites = rememberData(vm) { sites() }.orEmpty()
+    var pick by remember { mutableStateOf(false) }
+    val listed = d.sites.mapNotNull { it.long("linked_dive_site_id") }.toSet()
+    OptionCards(vm, "trip_candidate_sites", d.trip.id, d.sites, Forms.CANDIDATE_SITE,
+        "List the dive sites you're considering: depth, difficulty, certification and what lives there.", "Add a dive site",
+        onTick = { r, on -> vm.write { vm.store.save("trip_candidate_sites", r.id, mapOf("is_selected" to on)) } }, ticked = "On the plan", unticked = "Considering")
+    OutlinedButton(onClick = { pick = true }, enabled = mySites.any { it.id !in listed }, modifier = Modifier.fillMaxWidth()) { Text("Add from my dive sites") }
+    if (pick) {
+        ChoiceDialog("My dive sites", mySites.filter { it.id !in listed }.map { Choice(it.id, it.str("name").orEmpty(), it.str("country")) }, emptySet(), onDismiss = { pick = false }) { ids ->
+            pick = false
+            vm.write {
+                mySites.filter { it.id in ids }.forEach { s ->
+                    vm.store.save("trip_candidate_sites", 0, mapOf(
+                        "trip_id" to d.trip.id, "linked_dive_site_id" to s.id, "name" to s.str("name"),
+                        "location_text" to listOfNotNull(s.str("region"), s.str("country")).joinToString(", "),
+                        "dive_type" to s.str("site_type"), "max_depth_m" to s.dbl("typical_depth_m"),
+                        "signature_species" to vm.store.siteSpecies(s.id).joinToString(", ") { it.str("common_name").orEmpty() },
+                    ))
+                }
+            }
         }
     }
 }
+
+@Composable
+fun TripDetailsEditScreen(vm: PlannerViewModel, id: Long, onBack: () -> Unit) =
+    RecordEditScreen(vm, "trips", id, "Planning details", Forms.TRIP_DETAILS, onBack, onSaved = { onBack() })
 
 // ============================================================ dialogs
 
@@ -585,29 +648,6 @@ private fun CostDialog(currency: String, onDismiss: () -> Unit, onSave: (String,
             }
         },
         confirmButton = { TextButton(onClick = { onSave(category, description, value!!, date) }, enabled = value != null && value > 0) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
-}
-
-@Composable
-private fun SiteDialog(site: CandidateSite, onDismiss: () -> Unit, onSave: (CandidateSite) -> Unit) {
-    var s by remember { mutableStateOf(site) }
-    var depth by remember { mutableStateOf(site.maxDepthM?.toString().orEmpty()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (site.id == 0L) "Add a dive site" else "Edit dive site") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextInput("Name", s.name, { s = s.copy(name = it) })
-                TextInput("Location", s.location.orEmpty(), { s = s.copy(location = it) })
-                TextInput("Max depth (m)", depth, { depth = it }, number = true)
-                TextInput("Difficulty", s.difficulty.orEmpty(), { s = s.copy(difficulty = it) })
-                TextInput("Minimum certification", s.minCertification.orEmpty(), { s = s.copy(minCertification = it) })
-                TextInput("Marine life", s.species.orEmpty(), { s = s.copy(species = it) }, minLines = 2)
-                TextInput("Notes", s.notes.orEmpty(), { s = s.copy(notes = it) }, minLines = 2)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(s.copy(maxDepthM = parseAmount(depth))) }, enabled = s.name.isNotBlank()) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

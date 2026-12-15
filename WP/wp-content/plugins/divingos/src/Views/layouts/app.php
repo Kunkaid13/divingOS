@@ -29,7 +29,7 @@ $user = CurrentRequest::user();
           <?php
           // label => [nav_url_segment => label, ...]
           $navGroups = filter_nav_groups([
-              'Dive' => ['dives' => 'Dive Log', 'dive-sites' => 'Dive Sites', 'maps' => 'Map', 'dives/import' => 'Import'],
+              'Dive' => ['dives' => 'Dive Log', 'dive-sites' => 'Dive Sites', 'maps' => 'Map', 'dives/import' => 'Import', 'app-import' => 'Phone app'],
               'Plan' => ['trips' => 'Trips'],
               'Explore' => ['species' => 'Species', 'bucket-list' => 'Bucket List'],
               'Gear' => ['equipment' => 'Equipment', 'maintenance' => 'Maintenance'],

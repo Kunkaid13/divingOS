@@ -42,20 +42,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun loadDive(id: Long): Dive? = withContext(Dispatchers.IO) { db.getDive(id) }
 
-    fun saveDetails(id: Long, site: String, notes: String) {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { db.updateDetails(id, site, notes) }
-            refresh()
-        }
-    }
-
-    fun deleteDive(id: Long) {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { db.deleteDive(id) }
-            refresh()
-        }
-    }
-
     fun selectComputer(value: ComputerDescriptor) {
         _computer.value = value
         prefs.edit().putString("computer_vendor", value.vendor).putString("computer_product", value.product).apply()

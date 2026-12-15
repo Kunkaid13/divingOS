@@ -1,0 +1,9 @@
+{
+    "versionCode": 3,
+    "versionName": "0.3.0",
+    "notes": "Import your log from the website, and get app updates from GitHub.",
+    "file": "divingos-0.3.0.apk",
+    "size": 3566030,
+    "sha256": "36af2be23644c8e0ec48e711203117b85bcf003117e7dc48932f5b557608229c",
+    "signer": "83f3b67432f23bf56740d5aae7cdd5bfde5433da7182aeab3d4d9e37a72e77d1"
+}

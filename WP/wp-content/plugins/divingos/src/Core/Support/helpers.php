@@ -179,7 +179,7 @@ if (!function_exists('nav_modules')) {
     function nav_modules(): array
     {
         return [
-            'dives' => 'dive.logging', 'dives/import' => 'dive.logging', 'dive-sites' => 'dive.sites', 'maps' => 'maps',
+            'dives' => 'dive.logging', 'dives/import' => 'dive.logging', 'app-import' => 'dive.logging', 'dive-sites' => 'dive.sites', 'maps' => 'maps',
             'trips' => 'trip.planning', 'species' => 'species.tracking', 'bucket-list' => 'bucket.list',
             'equipment' => 'equipment.inventory', 'maintenance' => 'equipment.maintenance',
             'journal' => 'journal', 'media' => 'media.storage', 'certifications' => 'certifications',

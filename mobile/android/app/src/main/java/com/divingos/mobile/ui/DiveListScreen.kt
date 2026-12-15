@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,19 +18,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.outlined.ScubaDiving
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,32 +42,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.divingos.mobile.data.Dive
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiveListScreen(vm: AppViewModel, onOpenDive: (Long) -> Unit, onImport: () -> Unit) {
+fun DiveList(vm: AppViewModel, navigate: (String) -> Unit) {
     val dives by vm.dives.collectAsState()
-
+    if (dives.isEmpty()) {
+        EmptyLogbook(Modifier, onImport = { navigate("import") }, onAdd = { navigate("dive-edit/0") })
+        return
+    }
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Logbook") }) },
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
-            if (dives.isNotEmpty()) ExtendedFloatingActionButton(
-                onClick = onImport,
-                icon = { Icon(Icons.Filled.Download, contentDescription = null) },
-                text = { Text("Import dives") },
-            )
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SmallFloatingActionButton(onClick = { navigate("import") }) { Icon(Icons.Filled.Download, "Import from a dive computer") }
+                ExtendedFloatingActionButton(onClick = { navigate("dive-edit/0") }, icon = { Icon(Icons.Filled.Add, "Log a dive") }, text = { Text("Log a dive") })
+            }
         },
     ) { padding ->
-        if (dives.isEmpty()) {
-            EmptyLogbook(Modifier.padding(padding), onImport)
-            return@Scaffold
-        }
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 144.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(padding),
         ) {
             item { Totals(dives) }
-            items(dives, key = { it.id }) { dive -> DiveRow(dive) { onOpenDive(dive.id) } }
+            items(dives, key = { it.id }) { dive -> DiveRow(dive) { navigate("dive/${dive.id}") } }
         }
     }
 }
@@ -111,7 +110,7 @@ private fun DiveRow(dive: Dive, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(formatDate(dive.startedAt), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    listOfNotNull(formatTime(dive.startedAt).ifEmpty { null }, dive.site).joinToString(" · "),
+                    listOfNotNull(if (dive.hasTime) formatTime(dive.startedAt) else null, dive.site).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -129,7 +128,7 @@ private fun DiveRow(dive: Dive, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyLogbook(modifier: Modifier, onImport: () -> Unit) {
+private fun EmptyLogbook(modifier: Modifier, onImport: () -> Unit, onAdd: () -> Unit) {
     Column(
         modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -140,11 +139,12 @@ private fun EmptyLogbook(modifier: Modifier, onImport: () -> Unit) {
         Text("No dives yet", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Put your dive computer in its cradle, plug the cradle into this phone with a USB-OTG adapter, and import your dives.",
+            "Put your dive computer in its cradle, plug the cradle into this phone with a USB-OTG adapter, and import your dives. Or log one by hand.",
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(20.dp))
         Button(onClick = onImport) { Text("Import dives") }
+        TextButton(onClick = onAdd) { Text("Log a dive") }
     }
 }

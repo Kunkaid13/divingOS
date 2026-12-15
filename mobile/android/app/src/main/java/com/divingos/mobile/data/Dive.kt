@@ -44,12 +44,47 @@ data class Dive(
     val raw: ByteArray?,
     val site: String? = null,
     val notes: String? = null,
+    /** The logbook fields the diver filled in (buddy, conditions, gas…), by column name. */
+    val extra: Record = Record.EMPTY,
 ) {
-    /** Lowest temperature seen, from the header or, failing that, the profile. */
-    val waterTempC: Double? get() = tempMinC ?: samples.mapNotNull { it.tempC }.minOrNull()
+    /** Typed into the app rather than downloaded from a computer. */
+    val isManual: Boolean get() = computer.isEmpty()
+    val hasTime: Boolean get() = startedAt != null && !extra.bool("no_time")
 
-    val startPressureBar: Double? get() = tanks.firstOrNull()?.beginBar ?: samples.firstNotNullOfOrNull { it.pressureBar }
-    val endPressureBar: Double? get() = tanks.firstOrNull()?.endBar ?: samples.lastOrNull { it.pressureBar != null }?.pressureBar
+    // A value typed by the diver wins over the computer's.
+    /** Lowest temperature seen, from the header or, failing that, the profile. */
+    val waterTempC: Double? get() = extra.dbl("water_temp_c") ?: (tempMinC ?: samples.mapNotNull { it.tempC }.minOrNull())?.takeIf { it in -3.0..45.0 }
+
+    val startPressureBar: Double? get() = extra.dbl("start_pressure_bar") ?: tanks.firstOrNull()?.beginBar ?: samples.firstNotNullOfOrNull { it.pressureBar }
+    val endPressureBar: Double? get() = extra.dbl("end_pressure_bar") ?: tanks.firstOrNull()?.endBar ?: samples.lastOrNull { it.pressureBar != null }?.pressureBar
+
+    /** Some imported logs hold impossible mixes (240% or 4% oxygen); those say nothing about the dive. */
+    val breathableMixes: List<GasMix> get() = gasMixes.filter { it.o2 <= 1.0 && (it.o2 >= 0.16 || it.he > 0.001) && it.o2 + it.he <= 1.001 }
+
+    val gasType: String? get() = extra.str("gas_type") ?: breathableMixes.firstOrNull()?.let {
+        when {
+            it.he > 0.001 -> "Trimix"
+            it.o2 > 0.99 -> "Oxygen"
+            it.o2 in 0.205..0.215 -> "Air"
+            else -> "Nitrox"
+        }
+    }
+    val oxygenPercent: Int? get() = extra.int("nitrox_percentage") ?: breathableMixes.firstOrNull()?.takeIf { gasType != "Air" }?.let { Math.round(it.o2 * 100).toInt() }
+    val cylinderSize: Double? get() = extra.dbl("cylinder_size") ?: tanks.firstOrNull()?.volumeL
+    val cylinderUnit: String? get() = extra.str("cylinder_unit") ?: if (cylinderSize != null) "liters" else null
+    val durationMinutes: Int? get() = durationS?.let { Math.round(it / 60.0).toInt() }
+
+    /** Gas used per minute at the surface (litres), as on the website. Not computable for "cuft" tank ratings. */
+    val sacLpm: Double?
+        get() {
+            val size = cylinderSize ?: return null
+            val start = startPressureBar ?: return null
+            val end = endPressureBar ?: return null
+            val depth = avgDepthM ?: return null
+            val minutes = durationMinutes ?: return null
+            if (cylinderUnit == "cuft" || start <= end || minutes <= 0) return null
+            return (start - end) * size / (depth / 10 + 1) / minutes
+        }
 
     companion object {
         /** Builds a dive from one JSON object emitted by divecomputer_jni.c. */
